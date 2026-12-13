@@ -1,5 +1,5 @@
-#ifndef QWEN3_EMBEDDING_8B_BATCH_SCHEDULER_HPP_
-#define QWEN3_EMBEDDING_8B_BATCH_SCHEDULER_HPP_
+#ifndef QWEN3_EMBEDDING_4B_BATCH_SCHEDULER_HPP_
+#define QWEN3_EMBEDDING_4B_BATCH_SCHEDULER_HPP_
 
 #include <condition_variable>
 #include <cstddef>
@@ -14,7 +14,7 @@
 // src/models/embedding_gemma2/batch_scheduler.hpp, MIT, gufo contributors):
 // the same scheduler with the image and audio paths removed.
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
 struct EncoderSequence {
   std::vector<std::uint32_t> tokens;
@@ -86,6 +86,6 @@ private:
   bool running_{false};
 };
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b
 
-#endif  // QWEN3_EMBEDDING_8B_BATCH_SCHEDULER_HPP_
+#endif  // QWEN3_EMBEDDING_4B_BATCH_SCHEDULER_HPP_

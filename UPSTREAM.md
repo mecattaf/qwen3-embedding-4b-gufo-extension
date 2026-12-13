@@ -1,6 +1,6 @@
 # Provenance
 
-This repository continues the Qwen3-Embedding-8B Gufo extension that the owner
+This repository continues the Qwen3-Embedding-4B Gufo extension that the owner
 (mecattaf) wrote for Gufo v0.33.0 and ran from his NixOS configuration.
 
 - First commit: the files of `deployment-config`
@@ -15,7 +15,7 @@ This repository continues the Qwen3-Embedding-8B Gufo extension that the owner
   0.1.0 are therefore not here, and 0.1.0's quality figure (cosine >=
   0.999508 against llama.cpp b9925 on 128 texts) is quoted as declared, not
   re-measured.
-- Then: renamed to `qwen3_embedding_8b` (provider `qwen3-embedding-8b`),
+- Then: renamed to `qwen3_embedding_4b` (provider `qwen3-embedding-4b`),
   because the registry extension `qwen3_embedding` (twstagg,
   Qwen3-Embedding-0.6B) owns the old names; ported to Gufo v0.41.0
   (extension API 0.3.76); `prompt_name` through model directories (text

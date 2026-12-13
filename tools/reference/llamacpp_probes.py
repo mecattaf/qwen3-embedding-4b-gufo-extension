@@ -12,7 +12,7 @@
    joined ids of those queries are embedded again as a check that the server
    reproduces the committed reference rows.
 
-2. Model card. The four texts of the Qwen3-Embedding-8B model card (two
+2. Model card. The four texts of the Qwen3-Embedding-4B model card (two
    queries with the `query` prompt, two passages) are embedded and their 2 x 2
    cosine scores compared with the scores the card publishes for the original
    checkpoint, [[0.7493, 0.0751], [0.0880, 0.6318]].
@@ -21,7 +21,7 @@ The server runs exactly as for the reference capture (same arguments, CPU
 only, prompt cache off). Usage:
 
     python3 -I tools/reference/llamacpp_probes.py \
-        --server /path/to/llama-server --model /path/to/Qwen3-Embedding-8B-Q8_0.gguf \
+        --server /path/to/llama-server --model /path/to/Qwen3-Embedding-4B-Q8_0.gguf \
         --fixtures tests/fixtures --out /out/llamacpp-probes.json
 
 Requires: numpy. Network: only 127.0.0.1, to the server this script starts.
@@ -39,7 +39,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llamacpp_reference as ref  # noqa: E402
 
-# Model card of Qwen/Qwen3-Embedding-8B @ 1d8ad4ca: sentence-transformers and
+# Model card of Qwen/Qwen3-Embedding-4B @ 1d8ad4ca: sentence-transformers and
 # transformers usage (the vLLM example prints slightly different numbers).
 CARD_QUERIES = ["What is the capital of China?", "Explain gravity"]
 CARD_DOCUMENTS = [
@@ -186,7 +186,7 @@ def main():
             server.wait()
 
     out = {
-        "schema": "qwen3_embedding_8b.llamacpp-probes.v1",
+        "schema": "qwen3_embedding_4b.llamacpp-probes.v1",
         "what": "reported checks on the llama.cpp b9925 CPU reference: the prompt_name "
                 "route's per-part ids against the joined string, and the model card's "
                 "four texts against its published scores",
@@ -208,7 +208,7 @@ def main():
             "differing": route,
         },
         "model_card": {
-            "source": "Qwen/Qwen3-Embedding-8B README @ 1d8ad4ca (sentence-transformers "
+            "source": "Qwen/Qwen3-Embedding-4B README @ 1d8ad4ca (sentence-transformers "
                       "and transformers examples)",
             "published": CARD_SCORES,
             "reference_q8_0_cpu": scores,

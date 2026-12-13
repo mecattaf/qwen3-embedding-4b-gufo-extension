@@ -1,5 +1,5 @@
-#ifndef QWEN3_EMBEDDING_8B_HIP_ENCODER_RUNTIME_HPP_
-#define QWEN3_EMBEDDING_8B_HIP_ENCODER_RUNTIME_HPP_
+#ifndef QWEN3_EMBEDDING_4B_HIP_ENCODER_RUNTIME_HPP_
+#define QWEN3_EMBEDDING_4B_HIP_ENCODER_RUNTIME_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace qwen3_embedding_8b::hip {
+namespace qwen3_embedding_4b::hip {
 
 /// How activations enter the Q8_0 matmuls.
 enum class Activations {
@@ -54,7 +54,7 @@ struct LoadReport {
   bool managed_fallback{false};
 };
 
-/// The Qwen3-Embedding-8B forward pass on one HIP device: Q8_0 weights
+/// The Qwen3-Embedding-4B forward pass on one HIP device: Q8_0 weights
 /// resident as stored, causal attention per sequence, last-token pooling,
 /// L2-normalized 4096-wide FP32 embeddings.
 class EncoderRuntime {
@@ -97,6 +97,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace qwen3_embedding_8b::hip
+}  // namespace qwen3_embedding_4b::hip
 
-#endif  // QWEN3_EMBEDDING_8B_HIP_ENCODER_RUNTIME_HPP_
+#endif  // QWEN3_EMBEDDING_4B_HIP_ENCODER_RUNTIME_HPP_

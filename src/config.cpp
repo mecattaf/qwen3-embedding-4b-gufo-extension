@@ -3,7 +3,7 @@
 #include <cmath>
 #include <string_view>
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 namespace {
 
 std::string Field(std::string_view key) { return std::string(key); }
@@ -135,4 +135,4 @@ std::string CheckConfig(const Config& config) {
   return {};
 }
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b

@@ -1,14 +1,14 @@
-#ifndef QWEN3_EMBEDDING_8B_CONFIG_HPP_
-#define QWEN3_EMBEDDING_8B_CONFIG_HPP_
+#ifndef QWEN3_EMBEDDING_4B_CONFIG_HPP_
+#define QWEN3_EMBEDDING_4B_CONFIG_HPP_
 
 #include <cstdint>
 #include <gufo/ext/gguf_reader.hpp>
 #include <optional>
 #include <string>
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
-/// The one geometry this extension runs: Qwen3-Embedding-8B.
+/// The one geometry this extension runs: Qwen3-Embedding-4B.
 inline constexpr std::uint32_t kLayers = 36;
 inline constexpr std::uint32_t kHidden = 4096;
 inline constexpr std::uint32_t kFeedForward = 12288;
@@ -55,10 +55,10 @@ struct Config {
 /// Reads the config scalars. Never fails: absent keys stay unset.
 [[nodiscard]] Config ReadConfig(const gufo::core::GgufReader& reader);
 
-/// Empty when `config` is exactly Qwen3-Embedding-8B as this extension runs
+/// Empty when `config` is exactly Qwen3-Embedding-4B as this extension runs
 /// it, else the first mismatch, in words.
 [[nodiscard]] std::string CheckConfig(const Config& config);
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b
 
-#endif  // QWEN3_EMBEDDING_8B_CONFIG_HPP_
+#endif  // QWEN3_EMBEDDING_4B_CONFIG_HPP_

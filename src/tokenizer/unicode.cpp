@@ -14,7 +14,7 @@
 
 #include "unicode_data.hpp"
 
-namespace qwen3_embedding_8b::unicode {
+namespace qwen3_embedding_4b::unicode {
 namespace {
 
 std::vector<std::uint16_t> unicode_cpt_flags_array() {
@@ -378,4 +378,4 @@ std::vector<std::string> unicode_regex_split_qwen2(const std::string& text) {
   return unicode_byte_encoding_process(bpe_words);
 }
 
-}  // namespace qwen3_embedding_8b::unicode
+}  // namespace qwen3_embedding_4b::unicode

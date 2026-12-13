@@ -1,13 +1,13 @@
 // From the LFM3 Gufo extension (gufo-org/lfm3-gufo-extension 23efc07,
 // hip/q8_prefill.hpp, MIT, gufo contributors), namespace renamed.
-#ifndef QWEN3_EMBEDDING_8B_HIP_Q8_PREFILL_HPP_
-#define QWEN3_EMBEDDING_8B_HIP_Q8_PREFILL_HPP_
+#ifndef QWEN3_EMBEDDING_4B_HIP_Q8_PREFILL_HPP_
+#define QWEN3_EMBEDDING_4B_HIP_Q8_PREFILL_HPP_
 #include <hip/hip_fp16.h>
 #include <hip/hip_runtime.h>
 
 #include <cstddef>
 #include <cstdint>
-namespace qwen3_embedding_8b::gpu {
+namespace qwen3_embedding_4b::gpu {
 // Prompt activations are split into FP16 high parts and FP16 remainders,
 // [token][K] each, after scaling every row by a power of two so its maximum
 // lies in [2^14, 2^15). The pair keeps about 22 significant bits of every
@@ -702,5 +702,5 @@ __launch_bounds__(kWaves * 32) __global__
     }
   }
 }
-}  // namespace qwen3_embedding_8b::gpu
+}  // namespace qwen3_embedding_4b::gpu
 #endif

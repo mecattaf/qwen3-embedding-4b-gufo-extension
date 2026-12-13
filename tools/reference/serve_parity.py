@@ -15,14 +15,14 @@ tokenizer and request batching. Each text is sent as its own request:
   Gufo sends the prompt as its own text part and the extension joins the
   parts before tokenizing, so the ids equal the joined string's
   (tests/reference_test.cpp gates this on the CPU). Gated with the same bar.
-- `model_card`: the four texts of the Qwen3-Embedding-8B model card (two
+- `model_card`: the four texts of the Qwen3-Embedding-4B model card (two
   queries with the `query` prompt, two passages). Reported, not gated: their
   2 x 2 scores against the scores the card publishes for the original
   checkpoint and against the llama.cpp CPU reference's
   (docs/artifacts/llamacpp-probes.json).
 
     python3 -I tools/reference/serve_parity.py --url http://127.0.0.1:8080 \
-        --model qwen3-embedding-8b --fixtures tests/fixtures --out parity.json \
+        --model qwen3-embedding-4b --fixtures tests/fixtures --out parity.json \
         [--prompt-name]
 
 Written 2026-12-10 for the GPU phase; not run yet. Requires: numpy.
@@ -41,7 +41,7 @@ TARGET = 0.999508                     # 0.1.0's observed minimum, reported
 def gate(cosines):
     return min(cosines) >= GATE_MIN and sum(cosines) / len(cosines) >= GATE_MEAN
 
-# Model card of Qwen/Qwen3-Embedding-8B @ 1d8ad4ca (sentence-transformers and
+# Model card of Qwen/Qwen3-Embedding-4B @ 1d8ad4ca (sentence-transformers and
 # transformers examples), the same texts as tools/reference/llamacpp_probes.py.
 CARD_QUERIES = ["What is the capital of China?", "Explain gravity"]
 CARD_DOCUMENTS = [
@@ -67,7 +67,7 @@ def embed(url, model, body):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--url", required=True)
-    parser.add_argument("--model", default="qwen3-embedding-8b")
+    parser.add_argument("--model", default="qwen3-embedding-4b")
     parser.add_argument("--fixtures", default="tests/fixtures")
     parser.add_argument("--out", required=True)
     parser.add_argument("--prompt-name", action="store_true")

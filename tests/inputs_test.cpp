@@ -23,11 +23,11 @@ namespace {
 
 using gufo::ext::EmbeddingInput;
 using gufo::ext::EmbeddingPart;
-using qwen3_embedding_8b::PrepareInputs;
-using qwen3_embedding_8b::PrepareStatus;
-using qwen3_embedding_8b::PreparedInputs;
-using qwen3_embedding_8b::Tokenizer;
-using qwen3_embedding_8b::testing::Check;
+using qwen3_embedding_4b::PrepareInputs;
+using qwen3_embedding_4b::PrepareStatus;
+using qwen3_embedding_4b::PreparedInputs;
+using qwen3_embedding_4b::Tokenizer;
+using qwen3_embedding_4b::testing::Check;
 
 constexpr std::uint32_t kEos = 256;
 constexpr std::uint32_t kPair = 257;  // "aa"
@@ -36,7 +36,7 @@ constexpr std::uint32_t kPair = 257;  // "aa"
 Tokenizer TinyTokenizer() {
   Tokenizer::Vocab vocab;
   for (int byte = 0; byte < 256; ++byte) {
-    vocab.tokens.push_back(qwen3_embedding_8b::unicode::unicode_byte_to_utf8(
+    vocab.tokens.push_back(qwen3_embedding_4b::unicode::unicode_byte_to_utf8(
         static_cast<std::uint8_t>(byte)));
     vocab.types.push_back(Tokenizer::kNormal);
   }
@@ -165,7 +165,7 @@ void Limits(const Tokenizer& tokenizer) {
 
   // Above the byte bound the input is refused before tokenizing; with
   // truncation it is tokenized and cut.
-  const std::size_t limit = qwen3_embedding_8b::ByteLimit(tokenizer);
+  const std::size_t limit = qwen3_embedding_4b::ByteLimit(tokenizer);
   Check(limit == 8192 * tokenizer.max_token_bytes() * 4, "byte limit");
   inputs = {Text(std::string(limit + 1, 'b'))};
   failed = 99;
@@ -242,7 +242,7 @@ void Threads(const Tokenizer& tokenizer) {
 }  // namespace
 
 int main() {
-  qwen3_embedding_8b::testing::TestName() = "inputs_test";
+  qwen3_embedding_4b::testing::TestName() = "inputs_test";
   const Tokenizer tokenizer = TinyTokenizer();
   Basics(tokenizer);
   Limits(tokenizer);

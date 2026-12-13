@@ -29,15 +29,15 @@
 
 namespace {
 
-using qwen3_embedding_8b::BatchScheduler;
-using qwen3_embedding_8b::EncoderSequence;
+using qwen3_embedding_4b::BatchScheduler;
+using qwen3_embedding_4b::EncoderSequence;
 using Outcome = BatchScheduler::Outcome;
 using Sequence = EncoderSequence;
 using Batches = std::vector<std::vector<std::uint32_t>>;
 
 void Check(bool condition, std::string_view message) {
   if (!condition) {
-    std::cerr << "FAIL qwen3_embedding_8b_batch_scheduler_test: " << message
+    std::cerr << "FAIL qwen3_embedding_4b_batch_scheduler_test: " << message
               << '\n';
     std::exit(1);
   }
@@ -533,6 +533,6 @@ int main() {
   TestSequenceLongerThanBatch();
   TestExceptionWhileBuildingBatch();
   TestConcurrentCallers();
-  std::cout << "PASS qwen3_embedding_8b_batch_scheduler_test\n";
+  std::cout << "PASS qwen3_embedding_4b_batch_scheduler_test\n";
   return 0;
 }

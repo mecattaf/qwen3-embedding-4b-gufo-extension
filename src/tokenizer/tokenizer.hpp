@@ -1,5 +1,5 @@
-#ifndef QWEN3_EMBEDDING_8B_TOKENIZER_TOKENIZER_HPP_
-#define QWEN3_EMBEDDING_8B_TOKENIZER_TOKENIZER_HPP_
+#ifndef QWEN3_EMBEDDING_4B_TOKENIZER_TOKENIZER_HPP_
+#define QWEN3_EMBEDDING_4B_TOKENIZER_TOKENIZER_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
 /// The Qwen2 byte-level BPE tokenizer exactly as llama.cpp (build 9925) runs
 /// it for this GGUF with add_special and parse_special on, which is what
@@ -111,6 +111,6 @@ private:
   std::size_t max_token_bytes_{0};
 };
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b
 
-#endif  // QWEN3_EMBEDDING_8B_TOKENIZER_TOKENIZER_HPP_
+#endif  // QWEN3_EMBEDDING_4B_TOKENIZER_TOKENIZER_HPP_

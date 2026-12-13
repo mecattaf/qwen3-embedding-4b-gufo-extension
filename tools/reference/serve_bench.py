@@ -76,7 +76,7 @@ def timed(url, model, body, repeats, warmup=1):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--url", required=True)
-    parser.add_argument("--model", default="qwen3-embedding-8b")
+    parser.add_argument("--model", default="qwen3-embedding-4b")
     parser.add_argument("--fixtures", default="tests/fixtures")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()

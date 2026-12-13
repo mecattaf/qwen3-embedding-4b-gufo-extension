@@ -14,7 +14,7 @@
 
 #include "unicode.hpp"
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 namespace {
 
 using unicode::unicode_len_utf8;
@@ -506,4 +506,4 @@ std::string Tokenizer::Piece(std::uint32_t id) const {
   return bytes;
 }
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b

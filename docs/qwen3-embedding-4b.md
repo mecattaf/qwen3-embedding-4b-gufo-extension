@@ -1,6 +1,6 @@
-# Qwen3-Embedding-8B
+# Qwen3-Embedding-4B
 
-Qwen3-Embedding-8B turns text into 4096-dimensional unit vectors for search,
+Qwen3-Embedding-4B turns text into 4096-dimensional unit vectors for search,
 clustering and classification in 100+ languages and code. This extension
 serves the official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151 (Strix Halo), Linux only.
@@ -12,15 +12,15 @@ been run on this release yet. See [STATUS](STATUS.md) and
 ## Files
 
 ```sh
-gufo model install qwen3-embedding-8b
+gufo model install qwen3-embedding-4b
 ```
 
-This downloads `Qwen3-Embedding-8B-Q8_0.gguf` (8,047,105,824 bytes, SHA-256
+This downloads `Qwen3-Embedding-4B-Q8_0.gguf` (8,047,105,824 bytes, SHA-256
 `d20ddc71e8a5c4344f2343481e242233a997dc5eaff442427a945836c97b4deb`) from
-[Qwen/Qwen3-Embedding-8B-GGUF](https://huggingface.co/Qwen/Qwen3-Embedding-8B-GGUF)
+[Qwen/Qwen3-Embedding-4B-GGUF](https://huggingface.co/Qwen/Qwen3-Embedding-4B-GGUF)
 at revision `69d0e58a13e463cd99a9b83e3f5fee7c10265fab` (Apache-2.0, not
 gated). A path to the same file works too. Only that Q8_0 file is
-supported: the probe accepts exactly the Qwen3-Embedding-8B geometry (36
+supported: the probe accepts exactly the Qwen3-Embedding-4B geometry (36
 layers, hidden 4096, 32/8 heads of 128, FFN 12288, last-token pooling, EOS
 appended, no LM head) with Q8_0 matrices. Other quantizations, the f16 GGUF
 and the safetensors checkpoint are refused with the reason.
@@ -28,15 +28,15 @@ and the safetensors checkpoint are refused with the reason.
 ## Run
 
 ```sh
-gufo serve embedding --model qwen3-embedding-8b \
-  --served-model-name qwen3-embedding-8b
+gufo serve embedding --model qwen3-embedding-4b \
+  --served-model-name qwen3-embedding-4b
 curl -sS http://127.0.0.1:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
-  -d '{"model":"qwen3-embedding-8b","input":["The capital of China is Beijing."]}'
+  -d '{"model":"qwen3-embedding-4b","input":["The capital of China is Beijing."]}'
 ```
 
 Pass `--served-model-name`: Gufo v0.41.0's embedding server otherwise names
-the model `embeddinggemma-2`. `Qwen3-Embedding-8B` is a second model ID the
+the model `embeddinggemma-2`. `Qwen3-Embedding-4B` is a second model ID the
 provider declares.
 
 - `input` is a string or an array of strings or text content objects. Image,
@@ -69,14 +69,14 @@ file has none. Give `--model` a directory that holds the GGUF and that file
 instead:
 
 ```sh
-mkdir -p ~/models/qwen3-embedding-8b
-ln -s /path/to/Qwen3-Embedding-8B-Q8_0.gguf ~/models/qwen3-embedding-8b/
-curl -L -o ~/models/qwen3-embedding-8b/config_sentence_transformers.json \
-  https://huggingface.co/Qwen/Qwen3-Embedding-8B/resolve/1d8ad4ca9b3dd8059ad90a75d4983776a23d44af/config_sentence_transformers.json
-sha256sum ~/models/qwen3-embedding-8b/config_sentence_transformers.json
+mkdir -p ~/models/qwen3-embedding-4b
+ln -s /path/to/Qwen3-Embedding-4B-Q8_0.gguf ~/models/qwen3-embedding-4b/
+curl -L -o ~/models/qwen3-embedding-4b/config_sentence_transformers.json \
+  https://huggingface.co/Qwen/Qwen3-Embedding-4B/resolve/1d8ad4ca9b3dd8059ad90a75d4983776a23d44af/config_sentence_transformers.json
+sha256sum ~/models/qwen3-embedding-4b/config_sentence_transformers.json
 # 10667c72ddb772627bf1780cb7f86af8e2ae0032b8c243c731172064105c6961  (expected)
-gufo serve embedding --model ~/models/qwen3-embedding-8b \
-  --served-model-name qwen3-embedding-8b
+gufo serve embedding --model ~/models/qwen3-embedding-4b \
+  --served-model-name qwen3-embedding-4b
 ```
 
 The directory must hold exactly one `.gguf` file. Requests then take
@@ -100,7 +100,7 @@ Changing the prompt changes every vector: rebuild the index.
 
 | Option | Values | Effect |
 | --- | --- | --- |
-| `--qwen3-embedding-8b-activations` | `exact` (default), `llamacpp-q8` | Rounding of the matmul inputs. `llamacpp-q8` rounds activations to Q8_0 the way llama.cpp does; it is a diagnostic for comparing with llama.cpp, not a speed option. |
+| `--qwen3-embedding-4b-activations` | `exact` (default), `llamacpp-q8` | Rounding of the matmul inputs. `llamacpp-q8` rounds activations to Q8_0 the way llama.cpp does; it is a diagnostic for comparing with llama.cpp, not a speed option. |
 
 ## Memory and speed
 

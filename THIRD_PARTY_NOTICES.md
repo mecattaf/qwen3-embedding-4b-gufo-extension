@@ -53,7 +53,7 @@ and `src/runtime/hip/managed_alloc.hpp`.
 Adapted here, so production code includes no experimental Gufo header:
 
 - `LogCleanupError`, `AllocateManaged` and the `HIP_CHECK` macro (as
-  `QWEN3_EMBEDDING_8B_HIP_CHECK`) in `src/hip/encoder_runtime.cpp`.
+  `QWEN3_EMBEDDING_4B_HIP_CHECK`) in `src/hip/encoder_runtime.cpp`.
 
 License: the Gufo MIT license reproduced under "Gufo (EmbeddingGemma 2
 extension)" above (Copyright (c) 2026 gufo contributors).

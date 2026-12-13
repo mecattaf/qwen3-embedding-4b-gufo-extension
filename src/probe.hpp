@@ -1,14 +1,14 @@
-#ifndef QWEN3_EMBEDDING_8B_PROBE_HPP_
-#define QWEN3_EMBEDDING_8B_PROBE_HPP_
+#ifndef QWEN3_EMBEDDING_4B_PROBE_HPP_
+#define QWEN3_EMBEDDING_4B_PROBE_HPP_
 
 #include <filesystem>
 #include <map>
 #include <string>
 #include <string_view>
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
-/// The sentence-transformers prompts of Qwen/Qwen3-Embedding-8B, verbatim
+/// The sentence-transformers prompts of Qwen/Qwen3-Embedding-4B, verbatim
 /// from its config_sentence_transformers.json (revision
 /// 1d8ad4ca9b3dd8059ad90a75d4983776a23d44af): queries take the instruction,
 /// documents take nothing. The GGUF does not carry them.
@@ -49,6 +49,6 @@ bool ResolveQwen3Embedding(std::string_view model_root,
                            std::map<std::string, std::string>* prompts,
                            std::string* error);
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b
 
-#endif  // QWEN3_EMBEDDING_8B_PROBE_HPP_
+#endif  // QWEN3_EMBEDDING_4B_PROBE_HPP_

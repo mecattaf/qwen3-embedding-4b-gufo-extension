@@ -1,4 +1,4 @@
-// The kernels the forward pass uses, at Qwen3-Embedding-8B's shapes, against
+// The kernels the forward pass uses, at Qwen3-Embedding-4B's shapes, against
 // FP64 host references. The projection and attention references follow the
 // LFM3 extension's tests/ops_test.cpp (gufo-org/lfm3-gufo-extension 23efc07,
 // MIT, gufo contributors). Large shapes check sampled rows only.
@@ -21,8 +21,8 @@
 
 #include "src/hip/ops.hpp"
 
-namespace g = qwen3_embedding_8b::gpu;
-using qwen3_embedding_8b::Tensor;
+namespace g = qwen3_embedding_4b::gpu;
+using qwen3_embedding_4b::Tensor;
 
 namespace {
 

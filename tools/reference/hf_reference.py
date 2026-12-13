@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""G4 reference: the original checkpoint (Qwen/Qwen3-Embedding-8B @ 1d8ad4ca)
+"""G4 reference: the original checkpoint (Qwen/Qwen3-Embedding-4B @ 1d8ad4ca)
 in transformers, FP32 or BF16 on the CPU, on tests/fixtures/reference_texts.json.
 
 What sentence-transformers runs for this model, without the library: the
@@ -9,7 +9,7 @@ Hugging Face tokenizer (EOS appended by its post-processor, so texts marked
 `<out>.json` (ids and metadata) and `<out>.f32` (128 x 4096 float32 rows).
 
     python3 -I tools/reference/hf_reference.py \
-        --model $WEIGHTS/gufoext-qwen3-embedding-8b-bf16 \
+        --model $WEIGHTS/gufoext-qwen3-embedding-4b-bf16 \
         --texts tests/fixtures/reference_texts.json --dtype float32 --out ref-fp32
 
 Memory: FP32 needs about 32 GB of RAM and BF16 about 16 GB, both over the
@@ -66,7 +66,7 @@ def main():
     matrix = np.stack(rows)
     matrix.tofile(args.out + ".f32")
     with open(args.out + ".json", "w") as f:
-        json.dump({"schema": "qwen3_embedding_8b.hf-reference.v1", "dtype": args.dtype,
+        json.dump({"schema": "qwen3_embedding_4b.hf-reference.v1", "dtype": args.dtype,
                    "transformers": transformers.__version__, "torch": torch.__version__,
                    "texts_sha256": hashlib.sha256(texts_bytes).hexdigest(),
                    "vectors_sha256": hashlib.sha256(matrix.tobytes()).hexdigest(),

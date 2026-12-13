@@ -2,8 +2,8 @@
 // hip/ops.hpp, MIT, gufo contributors); see ops.hip. Added for
 // Qwen3-Embedding: a null attention gate, per-row RoPE positions for packed
 // sequences, the pooled-row gather and llama.cpp's q8_1 activation rounding.
-#ifndef QWEN3_EMBEDDING_8B_HIP_OPS_HPP_
-#define QWEN3_EMBEDDING_8B_HIP_OPS_HPP_
+#ifndef QWEN3_EMBEDDING_4B_HIP_OPS_HPP_
+#define QWEN3_EMBEDDING_4B_HIP_OPS_HPP_
 #include <hip/hip_runtime.h>
 
 #include <cstddef>
@@ -12,7 +12,7 @@
 
 #include "../weights.hpp"
 
-namespace qwen3_embedding_8b::gpu {
+namespace qwen3_embedding_4b::gpu {
 // Per-row activation rounding before a Q8_0 matmul (see QuantizeQ8Rows).
 inline constexpr std::uint8_t kQ8None = 0, kQ8Mmq = 1, kQ8Mmvq = 2;
 void Embed(const Tensor& weight, const std::uint32_t* tokens, float* out, int n,
@@ -133,5 +133,5 @@ void LaunchBatchedQuantGEMMFp32(core::GgmlType type, const void* w,
                                 const float* fp32_x, float* y,
                                 std::size_t batch, std::size_t m, std::size_t k,
                                 hipStream_t stream);
-}  // namespace qwen3_embedding_8b::gpu
+}  // namespace qwen3_embedding_4b::gpu
 #endif

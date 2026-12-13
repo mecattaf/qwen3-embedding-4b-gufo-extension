@@ -18,7 +18,7 @@
 #include "ops.hpp"
 #include "q8_prefill.hpp"
 
-namespace qwen3_embedding_8b::gpu {
+namespace qwen3_embedding_4b::gpu {
 namespace {
 
 constexpr std::size_t kQ8_0BlockSize = 32;
@@ -1962,4 +1962,4 @@ void QuantizeQ8Rows(float* x, int n, int K, const std::uint8_t* style,
   if (n > 0 && style)
     QuantizeQ8RowsKernel<<<dim3((K + 255) / 256, n), 256, 0, s>>>(x, K, style);
 }
-}  // namespace qwen3_embedding_8b::gpu
+}  // namespace qwen3_embedding_4b::gpu

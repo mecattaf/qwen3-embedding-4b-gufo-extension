@@ -12,7 +12,7 @@
 #include "config.hpp"
 #include "weights.hpp"
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 namespace {
 
 namespace fs = std::filesystem;
@@ -159,4 +159,4 @@ bool ResolveQwen3Embedding(std::string_view model_root,
   }
 }
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b

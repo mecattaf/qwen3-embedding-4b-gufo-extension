@@ -1,12 +1,12 @@
-#ifndef QWEN3_EMBEDDING_8B_TOKENIZER_UNICODE_DATA_HPP_
-#define QWEN3_EMBEDDING_8B_TOKENIZER_UNICODE_DATA_HPP_
+#ifndef QWEN3_EMBEDDING_4B_TOKENIZER_UNICODE_DATA_HPP_
+#define QWEN3_EMBEDDING_4B_TOKENIZER_UNICODE_DATA_HPP_
 
 #include <cstdint>
 #include <initializer_list>
 #include <unordered_set>
 #include <utility>
 
-namespace qwen3_embedding_8b::unicode {
+namespace qwen3_embedding_4b::unicode {
 
 inline constexpr std::uint32_t MAX_CODEPOINTS = 0x110000;
 
@@ -19,6 +19,6 @@ extern const std::unordered_set<std::uint32_t> unicode_set_whitespace;
 extern const std::initializer_list<std::pair<std::uint32_t, std::uint32_t>>
     unicode_map_lowercase;
 
-}  // namespace qwen3_embedding_8b::unicode
+}  // namespace qwen3_embedding_4b::unicode
 
-#endif  // QWEN3_EMBEDDING_8B_TOKENIZER_UNICODE_DATA_HPP_
+#endif  // QWEN3_EMBEDDING_4B_TOKENIZER_UNICODE_DATA_HPP_

@@ -1,4 +1,4 @@
-// The Qwen3-Embedding-8B forward pass. Structure (DeviceBuffer, OnDevice,
+// The Qwen3-Embedding-4B forward pass. Structure (DeviceBuffer, OnDevice,
 // DeviceUsable, Create = upload + allocate + drop the mapping + warm up)
 // adapted from Gufo's EmbeddingGemma 2 encoder runtime (v0.33.0,
 // src/models/embedding_gemma2/hip/encoder_runtime.cpp, MIT, gufo
@@ -28,7 +28,7 @@
 // Throws std::runtime_error naming the call, file and line when a HIP call
 // fails. Local copy of Gufo's HIP_CHECK (v0.41.0 06aea4c2,
 // src/runtime/hip/hip_utils.hpp, MIT, gufo contributors).
-#define QWEN3_EMBEDDING_8B_HIP_CHECK(call)                              \
+#define QWEN3_EMBEDDING_4B_HIP_CHECK(call)                              \
   do {                                                                  \
     const hipError_t hip_check_status = (call);                         \
     if (hip_check_status != hipSuccess) {                               \
@@ -39,11 +39,11 @@
     }                                                                   \
   } while (0)
 
-namespace qwen3_embedding_8b::hip {
+namespace qwen3_embedding_4b::hip {
 namespace {
 
 constexpr const char* kDeviceLostMessage =
-    "qwen3-embedding-8b: GPU device lost; restart the server";
+    "qwen3-embedding-4b: GPU device lost; restart the server";
 
 using Clock = std::chrono::steady_clock;
 
@@ -57,7 +57,7 @@ double Seconds(Clock::time_point since) {
 // code needs no experimental header.
 void LogCleanupError(hipError_t error) noexcept {
   if (error != hipSuccess) {
-    std::fprintf(stderr, "qwen3-embedding-8b: HIP cleanup failed: %s\n",
+    std::fprintf(stderr, "qwen3-embedding-4b: HIP cleanup failed: %s\n",
                  hipGetErrorString(error));
   }
 }
@@ -225,7 +225,7 @@ void EncoderRuntime::Impl::Upload(const std::string& model_path) {
   weight_buffers.reserve(2 + kLayers * 11);
   const auto upload = [&](Tensor& tensor) {
     DeviceBuffer buffer = Alloc(tensor.bytes);
-    QWEN3_EMBEDDING_8B_HIP_CHECK(hipMemcpy(buffer.get(), tensor.data, tensor.bytes,
+    QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpy(buffer.get(), tensor.data, tensor.bytes,
                         hipMemcpyHostToDevice));
     report.weight_bytes += tensor.bytes;
     tensor.data = buffer.get();
@@ -284,10 +284,10 @@ void EncoderRuntime::Impl::Allocate() {
   frequencies = scratch(kHeadDim / 2 * f32);
   pooled = scratch(rows * hidden_width * f32);
   probe = scratch(sizeof(std::uint32_t));
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipMemsetAsync(tickets.get(), 0, tickets.bytes(), stream));
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemsetAsync(tickets.get(), 0, tickets.bytes(), stream));
   gpu::RopeFrequencies(frequencies.get<float>(), int(kHeadDim), rope_theta,
                        stream);
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipStreamSynchronize(stream));
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipStreamSynchronize(stream));
 }
 
 void EncoderRuntime::Impl::Warmup() {
@@ -345,13 +345,13 @@ void EncoderRuntime::Impl::Run(
   }
   const int n = static_cast<int>(n_rows);
   hipStream_t s = stream;
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipMemcpyAsync(ids.get(), host_ids.data(), n_rows * 4,
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpyAsync(ids.get(), host_ids.data(), n_rows * 4,
                            hipMemcpyHostToDevice, s));
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipMemcpyAsync(positions.get(), host_positions.data(), n_rows * 4,
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpyAsync(positions.get(), host_positions.data(), n_rows * 4,
                            hipMemcpyHostToDevice, s));
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipMemcpyAsync(last_rows.get(), host_last.data(), count * 4,
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpyAsync(last_rows.get(), host_last.data(), count * 4,
                            hipMemcpyHostToDevice, s));
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipMemcpyAsync(styles.get(), host_styles.data(), n_rows,
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpyAsync(styles.get(), host_styles.data(), n_rows,
                            hipMemcpyHostToDevice, s));
   const std::uint8_t* style = q8 ? styles.get<std::uint8_t>() : nullptr;
 
@@ -415,12 +415,12 @@ void EncoderRuntime::Impl::Run(
                     false, s, ws);
   gpu::GatherRows(z, last_rows.get<std::uint32_t>(), pooled.get<float>(),
                   int(count), H, s);
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipGetLastError());
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipGetLastError());
   host_pooled.resize(count * kHidden);
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipMemcpyAsync(host_pooled.data(), pooled.get(),
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpyAsync(host_pooled.data(), pooled.get(),
                            host_pooled.size() * sizeof(float),
                            hipMemcpyDeviceToHost, s));
-  QWEN3_EMBEDDING_8B_HIP_CHECK(hipStreamSynchronize(s));
+  QWEN3_EMBEDDING_4B_HIP_CHECK(hipStreamSynchronize(s));
   // L2 as llama.cpp's common_embd_normalize (mode 2): the sum of squares in
   // double, one float factor.
   embeddings->reserve(count);
@@ -463,7 +463,7 @@ bool EncoderRuntime::Impl::OnDevice(const std::function<void()>& work,
       return false;
     }
     if (error != nullptr) {
-      *error = std::string("qwen3-embedding-8b: ") + failure.what();
+      *error = std::string("qwen3-embedding-4b: ") + failure.what();
     }
     return false;
   }
@@ -491,7 +491,7 @@ std::unique_ptr<EncoderRuntime> EncoderRuntime::Create(
       throw std::invalid_argument(
           "max_batch_tokens must hold one 8192-token sequence");
     }
-    QWEN3_EMBEDDING_8B_HIP_CHECK(hipStreamCreateWithFlags(&impl->stream, hipStreamNonBlocking));
+    QWEN3_EMBEDDING_4B_HIP_CHECK(hipStreamCreateWithFlags(&impl->stream, hipStreamNonBlocking));
     impl->Upload(model_path);
     impl->Allocate();
     const auto warm = Clock::now();
@@ -503,7 +503,7 @@ std::unique_ptr<EncoderRuntime> EncoderRuntime::Create(
       LogCleanupError(hipStreamSynchronize(impl->stream));
     }
     if (error != nullptr) {
-      *error = std::string("qwen3-embedding-8b: ") + failure.what();
+      *error = std::string("qwen3-embedding-4b: ") + failure.what();
     }
     return nullptr;
   }
@@ -564,4 +564,4 @@ const LoadReport& EncoderRuntime::load_report() const noexcept {
   return impl_->report;
 }
 
-}  // namespace qwen3_embedding_8b::hip
+}  // namespace qwen3_embedding_4b::hip

@@ -15,7 +15,7 @@ Two steps, so each locked run on the shared host stays short:
 
     # 1. capture a subset into a part file (starts and stops llama-server)
     python3 -I tools/reference/llamacpp_reference.py capture \
-        --server /path/to/llama-server --model /path/to/Qwen3-Embedding-8B-Q8_0.gguf \
+        --server /path/to/llama-server --model /path/to/Qwen3-Embedding-4B-Q8_0.gguf \
         --texts tests/fixtures/reference_texts.json --groups query,document,... \
         --part /out/part-short.json
 
@@ -208,7 +208,7 @@ def capture(args):
     total = time.time() - started
 
     part = {
-        "schema": "qwen3_embedding_8b.reference-part.v1",
+        "schema": "qwen3_embedding_4b.reference-part.v1",
         "texts_sha256": sha256_bytes(texts_bytes),
         "groups": sorted(groups) if groups else None,
         "server": {
@@ -287,7 +287,7 @@ def merge(args):
     with open(vectors_path, "wb") as f:
         f.write(matrix.astype("<f4").tobytes())
     out = {
-        "schema": "qwen3_embedding_8b.reference-vectors.v1",
+        "schema": "qwen3_embedding_4b.reference-vectors.v1",
         "what": "llama.cpp b9925 CPU embeddings of tests/fixtures/reference_texts.json "
                 "with the pinned Q8_0 GGUF: last-token pooling over the ids /tokenize "
                 "returned (EOS appended; texts marked truncate cut to 8191 ids + EOS), "

@@ -1,7 +1,7 @@
 // Shared helpers for the host tests: checks, the GGUF path, fixtures and a
 // small GGUF writer for synthetic probe files.
-#ifndef QWEN3_EMBEDDING_8B_TESTS_SUPPORT_HPP_
-#define QWEN3_EMBEDDING_8B_TESTS_SUPPORT_HPP_
+#ifndef QWEN3_EMBEDDING_4B_TESTS_SUPPORT_HPP_
+#define QWEN3_EMBEDDING_4B_TESTS_SUPPORT_HPP_
 
 #include <cstdint>
 #include <cstdio>
@@ -19,16 +19,16 @@
 #include <variant>
 #include <vector>
 
-#ifndef QWEN3_EMBEDDING_8B_FIXTURE_DIR
-#define QWEN3_EMBEDDING_8B_FIXTURE_DIR "tests/fixtures"
+#ifndef QWEN3_EMBEDDING_4B_FIXTURE_DIR
+#define QWEN3_EMBEDDING_4B_FIXTURE_DIR "tests/fixtures"
 #endif
 
-namespace qwen3_embedding_8b::testing {
+namespace qwen3_embedding_4b::testing {
 
 inline constexpr int kSkip = 77;
 
 inline const char*& TestName() {
-  static const char* name = "qwen3_embedding_8b_test";
+  static const char* name = "qwen3_embedding_4b_test";
   return name;
 }
 
@@ -39,10 +39,10 @@ inline void Check(bool condition, std::string_view message) {
   }
 }
 
-/// The Library GGUF from QWEN3_EMBEDDING_8B_MODEL, or nullopt when unset or
+/// The Library GGUF from QWEN3_EMBEDDING_4B_MODEL, or nullopt when unset or
 /// missing (tests that need it then skip).
 inline std::optional<std::filesystem::path> ModelPath() {
-  const char* value = std::getenv("QWEN3_EMBEDDING_8B_MODEL");
+  const char* value = std::getenv("QWEN3_EMBEDDING_4B_MODEL");
   if (value == nullptr || *value == '\0') {
     return std::nullopt;
   }
@@ -54,9 +54,9 @@ inline std::optional<std::filesystem::path> ModelPath() {
   return path;
 }
 
-/// True when the test runs as qwen3_embedding_8b.<label>_without_model
+/// True when the test runs as qwen3_embedding_4b.<label>_without_model
 /// (`--without-model`): it then stops after the checks that need no GGUF and
-/// passes, whether or not QWEN3_EMBEDDING_8B_MODEL is set.
+/// passes, whether or not QWEN3_EMBEDDING_4B_MODEL is set.
 inline bool WithoutModel(int argc, char** argv) {
   if (argc > 1 && std::string_view(argv[1]) == "--without-model") {
     std::cout << TestName()
@@ -72,7 +72,7 @@ inline std::filesystem::path FixtureDir() {
       value != nullptr && *value != '\0') {
     return value;
   }
-  return QWEN3_EMBEDDING_8B_FIXTURE_DIR;
+  return QWEN3_EMBEDDING_4B_FIXTURE_DIR;
 }
 
 inline std::optional<std::string> ReadFile(const std::filesystem::path& path) {
@@ -89,7 +89,7 @@ class TempDir {
 public:
   explicit TempDir(std::string_view tag) {
     path_ = std::filesystem::temp_directory_path() /
-            (std::string("qwen3_embedding_8b_") + std::string(tag) + "_" +
+            (std::string("qwen3_embedding_4b_") + std::string(tag) + "_" +
              std::to_string(::getpid()));
     std::filesystem::remove_all(path_);
     std::filesystem::create_directories(path_);
@@ -231,6 +231,6 @@ private:
   std::vector<TensorSpec> tensors_;
 };
 
-}  // namespace qwen3_embedding_8b::testing
+}  // namespace qwen3_embedding_4b::testing
 
-#endif  // QWEN3_EMBEDDING_8B_TESTS_SUPPORT_HPP_
+#endif  // QWEN3_EMBEDDING_4B_TESTS_SUPPORT_HPP_

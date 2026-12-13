@@ -1,5 +1,5 @@
-#ifndef QWEN3_EMBEDDING_8B_WEIGHTS_HPP_
-#define QWEN3_EMBEDDING_8B_WEIGHTS_HPP_
+#ifndef QWEN3_EMBEDDING_4B_WEIGHTS_HPP_
+#define QWEN3_EMBEDDING_4B_WEIGHTS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
 namespace core = gufo::core;
 
@@ -37,11 +37,11 @@ struct Weights {
                                      std::string* error = nullptr);
 };
 
-/// Empty when the file holds exactly the 398 tensors of Qwen3-Embedding-8B
+/// Empty when the file holds exactly the 398 tensors of Qwen3-Embedding-4B
 /// with Q8_0 matrices, F32 norms and no `output.weight`, else the first
 /// problem, in words.
 [[nodiscard]] std::string CheckTensors(const core::GgufReader& reader);
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b
 
-#endif  // QWEN3_EMBEDDING_8B_WEIGHTS_HPP_
+#endif  // QWEN3_EMBEDDING_4B_WEIGHTS_HPP_

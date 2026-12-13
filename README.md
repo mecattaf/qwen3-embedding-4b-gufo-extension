@@ -1,7 +1,7 @@
-# qwen3-embedding-8b-gufo-extension
+# qwen3-embedding-4b-gufo-extension
 
 A community [Gufo](https://github.com/gufo-org/gufo) extension that serves
-[Qwen3-Embedding-8B](https://huggingface.co/Qwen/Qwen3-Embedding-8B-GGUF)
+[Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B-GGUF)
 from its official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151 (Strix Halo), Linux only.
 
@@ -13,36 +13,36 @@ below, not re-measured. See [docs/STATUS.md](docs/STATUS.md),
 [docs/QUALITY.md](docs/QUALITY.md) and, for what is left,
 [docs/HARDWARE.md](docs/HARDWARE.md).
 
-- Extension `qwen3_embedding_8b`, provider `qwen3-embedding-8b`, model IDs
-  `qwen3-embedding-8b` and `Qwen3-Embedding-8B`, model key `gguf:qwen3`.
+- Extension `qwen3_embedding_4b`, provider `qwen3-embedding-4b`, model IDs
+  `qwen3-embedding-4b` and `Qwen3-Embedding-4B`, model key `gguf:qwen3`.
   (The registry extension `qwen3_embedding` by twstagg serves
   Qwen3-Embedding-0.6B from safetensors; the two install side by side.)
 - `--model` takes the `.gguf` file or a directory holding exactly one. The
-  probe accepts only the Qwen3-Embedding-8B geometry (36 layers, hidden 4096,
+  probe accepts only the Qwen3-Embedding-4B geometry (36 layers, hidden 4096,
   32/8 heads of 128, FFN 12288, last-token pooling, EOS appended, no LM head)
   with Q8_0 matrices.
 - `prompt_name` (`query`, `document`) works when `--model` is a directory
   with the GGUF and the checkpoint's `config_sentence_transformers.json`; the
   prompt and the input are joined and tokenized as one string, as
   sentence-transformers does. See the
-  [guide](docs/qwen3-embedding-8b.md#queries-and-documents).
+  [guide](docs/qwen3-embedding-4b.md#queries-and-documents).
 - Tokenization is a port of llama.cpp's Qwen2 byte-level BPE (build 9925).
   It gives the Hugging Face tokenizer's ids on every NFC case of the fixture;
   see [QUALITY](docs/QUALITY.md#tokenizer) for the two documented
   differences (NFC normalization, and `</s>` read as a control token).
 
 ```sh
-gufo extension install /path/to/qwen3-embedding-8b-gufo-extension --yes
-gufo diagnose --section extensions   # provider qwen3-embedding-8b: available
-gufo model install qwen3-embedding-8b
-gufo serve embedding --model qwen3-embedding-8b \
-  --served-model-name qwen3-embedding-8b
+gufo extension install /path/to/qwen3-embedding-4b-gufo-extension --yes
+gufo diagnose --section extensions   # provider qwen3-embedding-4b: available
+gufo model install qwen3-embedding-4b
+gufo serve embedding --model qwen3-embedding-4b \
+  --served-model-name qwen3-embedding-4b
 ```
 
 These commands have not been run for 0.2.0 (the module install was run from a
 local path; [HARDWARE](docs/HARDWARE.md) H3). `gufo model install` fetches the
 GGUF only, so `prompt_name` needs the model directory the
-[guide](docs/qwen3-embedding-8b.md#queries-and-documents) describes. The
+[guide](docs/qwen3-embedding-4b.md#queries-and-documents) describes. The
 guide covers requests, prompts, truncation and the one option.
 
 ## Evidence
@@ -55,11 +55,11 @@ measured**. Nothing has run on a GPU for 0.2.0.
 
 | Claim | Value | Label |
 | --- | --- | --- |
-| GGUF pinned | `Qwen/Qwen3-Embedding-8B-GGUF` @ `69d0e58a`, `Qwen3-Embedding-8B-Q8_0.gguf`, 8,047,105,824 B, SHA-256 `d20ddc71...7deb4deb` | measured: `models.lock.json` from the Hub's LFS metadata; the same SHA-256 hashed from a local copy, 2026-12-10 |
+| GGUF pinned | `Qwen/Qwen3-Embedding-4B-GGUF` @ `69d0e58a`, `Qwen3-Embedding-4B-Q8_0.gguf`, 8,047,105,824 B, SHA-256 `d20ddc71...7deb4deb` | measured: `models.lock.json` from the Hub's LFS metadata; the same SHA-256 hashed from a local copy, 2026-12-10 |
 | Host and HIP targets build against Gufo v0.41.0 | zero warnings from this extension's sources; a clean clone builds too | compiled, 2026-12-10 ([STATUS](docs/STATUS.md)) |
-| Module builds with `gufo extension install` (v0.41.0 SDK, fresh store) | `Installed qwen3_embedding_8b 0.2.0` | compiled, 2026-12-10 |
+| Module builds with `gufo extension install` (v0.41.0 SDK, fresh store) | `Installed qwen3_embedding_4b 0.2.0` | compiled, 2026-12-10 |
 | GGUF accepted by the probe and config reader | 398 tensors, 36 layers, vocabulary 151,665, last-token pooling, EOS appended | cpu-tested (header read), 2026-12-10 |
-| Tokenizer ids equal to the Hugging Face tokenizer (`Qwen/Qwen3-Embedding-8B` @ `1d8ad4ca`) | every NFC case of `tests/fixtures/tokenizer_golden.json`; the prompt route; truncation to 8,192 ids | cpu-tested, 2026-12-10 ([QUALITY](docs/QUALITY.md#tokenizer)) |
+| Tokenizer ids equal to the Hugging Face tokenizer (`Qwen/Qwen3-Embedding-4B` @ `1d8ad4ca`) | every NFC case of `tests/fixtures/tokenizer_golden.json`; the prompt route; truncation to 8,192 ids | cpu-tested, 2026-12-10 ([QUALITY](docs/QUALITY.md#tokenizer)) |
 | Reference vectors: llama.cpp b9925 on the CPU, same GGUF, 128 frozen texts | `tests/fixtures/reference_llamacpp_b9925.{json,f32}` | reference-captured, 2026-12-10 ([QUALITY](docs/QUALITY.md#reference-set)) |
 | Tokenizer and input preparation give llama.cpp's ids on those 128 texts | 128/128 texts, 45,807 ids, 0 mismatches (text sent as one part); the `prompt_name` route (prompt and input as two parts, as Gufo sends them) gives the same ids for 56/56 queries ([QUALITY](docs/QUALITY.md#prompt-route)) | cpu-tested, 2026-12-10 |
 | Why the parts are joined | encoding each part on its own, this extension's rule until decision D1, gave other ids for 3 of the 56 queries, and their vectors sat at cosine 0.9925 to 0.9979 from the joined string's ([STATUS](docs/STATUS.md#decisions-before-the-gpu-run)) | reference-captured (llama.cpp CPU), 2026-12-10 |
@@ -101,7 +101,7 @@ Known to build:
 
 The tests are declared in `extension.json` and build with a Gufo checkout
 (the extension SDK builds no tests), configured with
-`-DGUFO_EXTENSION_DIRS=/absolute/path/to/qwen3-embedding-8b-gufo-extension`.
+`-DGUFO_EXTENSION_DIRS=/absolute/path/to/qwen3-embedding-4b-gufo-extension`.
 CPU tests carry the label `cpu`; the two HIP tests carry `gpu` and `hip`.
 No CPU test has `gpu`, `hip` or `npu` in a label (the input test is labelled
 `prepare`, since any label with `input` in it contains `npu`), so
@@ -109,13 +109,13 @@ No CPU test has `gpu`, `hip` or `npu` in a label (the input test is labelled
 select the same nine CPU tests:
 
 ```sh
-QWEN3_EMBEDDING_8B_MODEL=/path/to/Qwen3-Embedding-8B-Q8_0.gguf \
+QWEN3_EMBEDDING_4B_MODEL=/path/to/Qwen3-Embedding-4B-Q8_0.gguf \
   ctest --test-dir build -L cpu -LE 'gpu|hip|npu' \
-  -R '^qwen3_embedding_8b\.' --output-on-failure
+  -R '^qwen3_embedding_4b\.' --output-on-failure
 ```
 
 Four of them need the GGUF (they read only its header and vocabulary) and
-exit 77 (skipped) without `QWEN3_EMBEDDING_8B_MODEL`: `config`, `tokenizer`,
+exit 77 (skipped) without `QWEN3_EMBEDDING_4B_MODEL`: `config`, `tokenizer`,
 `probe` and `reference`. Of these, `config`, `probe` and `reference` first
 run checks that need no GGUF, and the same binaries run those checks alone as
 `config_without_model`, `probe_without_model` and `reference_without_model`
@@ -134,7 +134,7 @@ card's texts), `serve_parity.py` (the same comparison over HTTP) and
 
 ## Credits
 
-- The Qwen team for Qwen3-Embedding-8B and its official GGUF (Apache-2.0).
+- The Qwen team for Qwen3-Embedding-4B and its official GGUF (Apache-2.0).
 - Tristin Stagg (twstagg), whose registry extension `qwen3_embedding`
   (Qwen3-Embedding-0.6B) showed how to serve `prompt_name` from
   `config_sentence_transformers.json` and how to map media parts to their

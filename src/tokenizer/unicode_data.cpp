@@ -8,7 +8,7 @@
 
 #include "unicode_data.hpp"
 
-namespace qwen3_embedding_8b::unicode {
+namespace qwen3_embedding_4b::unicode {
 
 const std::initializer_list<std::pair<uint32_t, uint16_t>> unicode_ranges_flags = {  // start, flags // last=next_start-1
 {0x000000, 0x0080},
@@ -3751,4 +3751,4 @@ const std::initializer_list<std::pair<uint32_t, uint32_t>> unicode_map_lowercase
 {0x01E921, 0x01E943},
 };
 
-}  // namespace qwen3_embedding_8b::unicode
+}  // namespace qwen3_embedding_4b::unicode

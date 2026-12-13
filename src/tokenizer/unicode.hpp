@@ -1,5 +1,5 @@
-#ifndef QWEN3_EMBEDDING_8B_TOKENIZER_UNICODE_HPP_
-#define QWEN3_EMBEDDING_8B_TOKENIZER_UNICODE_HPP_
+#ifndef QWEN3_EMBEDDING_4B_TOKENIZER_UNICODE_HPP_
+#define QWEN3_EMBEDDING_4B_TOKENIZER_UNICODE_HPP_
 
 // A port of the parts of llama.cpp's src/unicode.{h,cpp} (build 9925,
 // ed8c26150e6b0ed6e2635cab75ace5ed121482ca, MIT, the ggml authors) that the
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace qwen3_embedding_8b::unicode {
+namespace qwen3_embedding_4b::unicode {
 
 /// Code point flags, the low byte being the general category. Same bit
 /// values as llama.cpp's `unicode_cpt_flags`.
@@ -62,6 +62,6 @@ std::uint32_t unicode_tolower(std::uint32_t cpt);
 /// point has no UTF-8 encoding (above U+10FFFF), as llama.cpp does.
 std::vector<std::string> unicode_regex_split_qwen2(const std::string& text);
 
-}  // namespace qwen3_embedding_8b::unicode
+}  // namespace qwen3_embedding_4b::unicode
 
-#endif  // QWEN3_EMBEDDING_8B_TOKENIZER_UNICODE_HPP_
+#endif  // QWEN3_EMBEDDING_4B_TOKENIZER_UNICODE_HPP_

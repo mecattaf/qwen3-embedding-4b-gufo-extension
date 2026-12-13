@@ -1,11 +1,11 @@
 // Checks the provider probe on synthetic GGUFs (full-size but sparse, so
-// they cost no disk): the Qwen3-Embedding-8B layout is accepted, as a file
+// they cost no disk): the Qwen3-Embedding-4B layout is accepted, as a file
 // or as the only .gguf of a model directory; an empty directory, a directory
 // with two GGUFs, another extension, a language-model head, a missing
 // pooling key, other geometry and a wrong tensor type are refused, each with
 // the reason. The resolver returns the official prompts, or a model
 // directory's own config_sentence_transformers.json. With
-// QWEN3_EMBEDDING_8B_MODEL set, the real file is accepted too.
+// QWEN3_EMBEDDING_4B_MODEL set, the real file is accepted too.
 
 #include <cstdint>
 #include <filesystem>
@@ -21,14 +21,14 @@
 
 namespace {
 
-using qwen3_embedding_8b::testing::Check;
-using qwen3_embedding_8b::testing::GgufWriter;
+using qwen3_embedding_4b::testing::Check;
+using qwen3_embedding_4b::testing::GgufWriter;
 
 constexpr std::uint32_t kF32 = 0;
 constexpr std::uint32_t kF16 = 1;
 constexpr std::uint32_t kQ8_0 = 8;
 
-/// A writer holding the metadata and tensor table of Qwen3-Embedding-8B
+/// A writer holding the metadata and tensor table of Qwen3-Embedding-4B
 /// Q8_0, with a placeholder vocabulary of the right size.
 GgufWriter Qwen3Embedding8B() {
   GgufWriter writer;
@@ -81,20 +81,20 @@ GgufWriter Qwen3Embedding8B() {
 }
 
 void ExpectAccepted(const std::filesystem::path& path) {
-  const std::string problem = qwen3_embedding_8b::ExplainModel(path.string());
+  const std::string problem = qwen3_embedding_4b::ExplainModel(path.string());
   Check(problem.empty(), path.string() + " refused: " + problem);
-  Check(qwen3_embedding_8b::ProbeQwen3Embedding(path.string()),
+  Check(qwen3_embedding_4b::ProbeQwen3Embedding(path.string()),
         path.string() + " not probed");
 }
 
 void ExpectRefused(const std::filesystem::path& path, std::string_view mention) {
-  const std::string problem = qwen3_embedding_8b::ExplainModel(path.string());
+  const std::string problem = qwen3_embedding_4b::ExplainModel(path.string());
   Check(!problem.empty(), path.string() + " accepted, expected a refusal "
                                           "mentioning " + std::string(mention));
   Check(problem.find(mention) != std::string::npos,
         path.string() + " refused as '" + problem + "', expected a mention of " +
             std::string(mention));
-  Check(!qwen3_embedding_8b::ProbeQwen3Embedding(path.string()),
+  Check(!qwen3_embedding_4b::ProbeQwen3Embedding(path.string()),
         path.string() + " probed true");
   std::cout << "probe_test: refused " << path.filename() << ": " << problem
             << '\n';
@@ -120,7 +120,7 @@ void WriteText(const std::filesystem::path& path, std::string_view text) {
 void ExpectPrompts(const std::filesystem::path& path, const Prompts& expected) {
   Prompts prompts{{"stale", "x"}};
   std::string error;
-  Check(qwen3_embedding_8b::ResolveQwen3Embedding(path.string(), &prompts,
+  Check(qwen3_embedding_4b::ResolveQwen3Embedding(path.string(), &prompts,
                                                   &error),
         path.string() + " not resolved: " + error);
   Check(prompts == expected, path.string() + " resolved other prompts");
@@ -137,11 +137,11 @@ void Directories(const std::filesystem::path& dir,
 
   const auto model = dir / "model_dir";
   std::filesystem::create_directory(model);
-  const auto file = model / "Qwen3-Embedding-8B-Q8_0.gguf";
+  const auto file = model / "Qwen3-Embedding-4B-Q8_0.gguf";
   std::filesystem::create_hard_link(good, file);
   ExpectAccepted(model);
   std::string error;
-  Check(qwen3_embedding_8b::ResolveModelFile(model.string(), &error) == file,
+  Check(qwen3_embedding_4b::ResolveModelFile(model.string(), &error) == file,
         "model directory resolved to another file: " + error);
   // Without a config the official prompts; with a config holding the
   // official prompts (as in revision 1d8ad4ca), the same prompts read from it.
@@ -161,7 +161,7 @@ void Directories(const std::filesystem::path& dir,
             R"({"prompts": {"query": 7}})");
   Prompts prompts;
   error.clear();
-  Check(!qwen3_embedding_8b::ResolveQwen3Embedding(model.string(), &prompts,
+  Check(!qwen3_embedding_4b::ResolveQwen3Embedding(model.string(), &prompts,
                                                    &error),
         "a non-string prompt was accepted");
   Check(error.find("must be a string") != std::string::npos,
@@ -241,33 +241,33 @@ void Synthetic(const std::filesystem::path& dir) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  qwen3_embedding_8b::testing::TestName() = "probe_test";
+  qwen3_embedding_4b::testing::TestName() = "probe_test";
   {
     std::map<std::string, std::string> prompts;
     std::string error;
-    Check(!qwen3_embedding_8b::ResolveQwen3Embedding("/nonexistent", &prompts,
+    Check(!qwen3_embedding_4b::ResolveQwen3Embedding("/nonexistent", &prompts,
                                                      &error),
           "resolve accepted a missing model");
     Check(error.find("not a .gguf file") != std::string::npos,
           "missing-model resolve error: " + error);
   }
   {
-    qwen3_embedding_8b::testing::TempDir dir("probe");
+    qwen3_embedding_4b::testing::TempDir dir("probe");
     Synthetic(dir.path());
   }
   std::cout << "probe_test: synthetic GGUFs probed as expected\n";
-  if (qwen3_embedding_8b::testing::WithoutModel(argc, argv)) {
+  if (qwen3_embedding_4b::testing::WithoutModel(argc, argv)) {
     return 0;
   }
 
-  const auto model = qwen3_embedding_8b::testing::ModelPath();
+  const auto model = qwen3_embedding_4b::testing::ModelPath();
   if (!model.has_value()) {
-    std::cout << "probe_test: QWEN3_EMBEDDING_8B_MODEL unset; real GGUF check "
+    std::cout << "probe_test: QWEN3_EMBEDDING_4B_MODEL unset; real GGUF check "
                  "skipped\n";
-    return qwen3_embedding_8b::testing::kSkip;
+    return qwen3_embedding_4b::testing::kSkip;
   }
   ExpectAccepted(*model);
-  qwen3_embedding_8b::testing::TempDir links("probe_links");
+  qwen3_embedding_4b::testing::TempDir links("probe_links");
   std::filesystem::create_symlink(*model, links.path() / "renamed.bin");
   ExpectRefused(links.path() / "renamed.bin", "not a .gguf file");
   std::filesystem::create_symlink(*model, links.path() / "linked.gguf");

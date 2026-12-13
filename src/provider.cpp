@@ -9,7 +9,7 @@
 #include <functional>
 #include <gufo/ext/embeddings.hpp>
 #include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/generated/qwen3_embedding_8b_constants.hpp>
+#include <gufo/ext/generated/qwen3_embedding_4b_constants.hpp>
 #include <gufo/ext/options.hpp>
 #include <gufo/ext/registry.hpp>
 #include <memory>
@@ -25,14 +25,14 @@
 #include "probe.hpp"
 #include "tokenizer/tokenizer.hpp"
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
 #if defined(ENGINE_ENABLE_HIP)
 namespace {
 
 namespace ext = gufo::ext;
 
-constexpr const char* kActivationsOption = "--qwen3-embedding-8b-activations";
+constexpr const char* kActivationsOption = "--qwen3-embedding-4b-activations";
 
 class Qwen3EmbeddingRunner : public ext::EmbeddingRunner {
 public:
@@ -59,7 +59,7 @@ public:
       const ext::EmbeddingRequestOptions& request = {}) override {
     if (device_lost()) {
       if (error != nullptr) {
-        *error = "qwen3-embedding-8b: GPU device lost";
+        *error = "qwen3-embedding-4b: GPU device lost";
       }
       return ext::EmbeddingStatus::kDeviceLost;
     }
@@ -128,7 +128,7 @@ std::unique_ptr<gufo::ext::EmbeddingRunner> CreateRunner(
   const std::string problem = ExplainModel(model_root);
   if (!problem.empty()) {
     if (error != nullptr) {
-      *error = "qwen3-embedding-8b cannot serve " + model_root + ": " + problem;
+      *error = "qwen3-embedding-4b cannot serve " + model_root + ": " + problem;
     }
     return nullptr;
   }
@@ -138,7 +138,7 @@ std::unique_ptr<gufo::ext::EmbeddingRunner> CreateRunner(
       ResolveModelFile(model_root, &load_error);
   if (model_file.empty()) {
     if (error != nullptr) {
-      *error = "qwen3-embedding-8b cannot serve " + model_root + ": " +
+      *error = "qwen3-embedding-4b cannot serve " + model_root + ": " +
                load_error;
     }
     return nullptr;
@@ -149,7 +149,7 @@ std::unique_ptr<gufo::ext::EmbeddingRunner> CreateRunner(
         gufo::core::GgufReader::OpenFile(model_file, &load_error);
     if (!reader) {
       if (error != nullptr) {
-        *error = "qwen3-embedding-8b: cannot read " + model_file.string() +
+        *error = "qwen3-embedding-4b: cannot read " + model_file.string() +
                  ": " + load_error;
       }
       return nullptr;
@@ -158,7 +158,7 @@ std::unique_ptr<gufo::ext::EmbeddingRunner> CreateRunner(
   }
   if (!tokenizer.has_value()) {
     if (error != nullptr) {
-      *error = "qwen3-embedding-8b tokenizer failed to load: " + load_error;
+      *error = "qwen3-embedding-4b tokenizer failed to load: " + load_error;
     }
     return nullptr;
   }
@@ -166,13 +166,13 @@ std::unique_ptr<gufo::ext::EmbeddingRunner> CreateRunner(
       hip::EncoderRuntime::Create(model_file.string(), &load_error, options);
   if (!encoder) {
     if (error != nullptr) {
-      *error = "qwen3-embedding-8b encoder failed to load: " + load_error;
+      *error = "qwen3-embedding-4b encoder failed to load: " + load_error;
     }
     return nullptr;
   }
   const hip::LoadReport& report = encoder->load_report();
   std::fprintf(stderr,
-               "qwen3-embedding-8b: loaded %.2f GB of Q8_0 weights in %.2f s "
+               "qwen3-embedding-4b: loaded %.2f GB of Q8_0 weights in %.2f s "
                "(open %.2f s), %.2f GB scratch for %zu tokens, warm-up %.2f "
                "s, activations %s%s\n",
                double(report.weight_bytes) / 1e9, report.upload_seconds,
@@ -191,7 +191,7 @@ std::unique_ptr<gufo::ext::EmbeddingRunner> CreateQwen3EmbeddingRunner(
   return CreateRunner(model_root, hip::EncoderOptions{}, error);
 }
 
-// `gufo serve embedding --qwen3-embedding-8b-activations exact|llamacpp-q8`
+// `gufo serve embedding --qwen3-embedding-4b-activations exact|llamacpp-q8`
 // picks the matmul input rounding (default exact; llamacpp-q8 rounds the
 // activations to Q8_0 the way llama.cpp does, a diagnostic).
 std::unique_ptr<gufo::ext::EmbeddingRunner>
@@ -214,19 +214,19 @@ CreateQwen3EmbeddingRunnerWithOptions(
 }
 #endif
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b
 
-void qwen3_embedding_8b_provider_register(gufo::ext::Registry& registry) {
-  registry.AddProvider(gufo::ext::generated::extension_qwen3_embedding_8b::
-                           kProvider_qwen3_embedding_8b);
+void qwen3_embedding_4b_provider_register(gufo::ext::Registry& registry) {
+  registry.AddProvider(gufo::ext::generated::extension_qwen3_embedding_4b::
+                           kProvider_qwen3_embedding_4b);
 #if defined(ENGINE_ENABLE_HIP)
   registry.AddEmbeddingProvider({
-      .id = "qwen3-embedding-8b",
-      .probe = &qwen3_embedding_8b::ProbeQwen3Embedding,
-      .resolve = &qwen3_embedding_8b::ResolveQwen3Embedding,
-      .create = &qwen3_embedding_8b::CreateQwen3EmbeddingRunner,
+      .id = "qwen3-embedding-4b",
+      .probe = &qwen3_embedding_4b::ProbeQwen3Embedding,
+      .resolve = &qwen3_embedding_4b::ResolveQwen3Embedding,
+      .create = &qwen3_embedding_4b::CreateQwen3EmbeddingRunner,
       .create_with_options =
-          &qwen3_embedding_8b::CreateQwen3EmbeddingRunnerWithOptions,
+          &qwen3_embedding_4b::CreateQwen3EmbeddingRunnerWithOptions,
   });
 #endif
 }

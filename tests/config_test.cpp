@@ -1,5 +1,5 @@
 // Checks the config reader and the tensor binding: CheckConfig on edited
-// configs (no file needed), then, with QWEN3_EMBEDDING_8B_MODEL set, the real
+// configs (no file needed), then, with QWEN3_EMBEDDING_4B_MODEL set, the real
 // Q8_0 GGUF's scalars and the shape, type and size of every bound weight.
 
 #include <cstdint>
@@ -13,8 +13,8 @@
 
 namespace {
 
-using qwen3_embedding_8b::Config;
-using qwen3_embedding_8b::testing::Check;
+using qwen3_embedding_4b::Config;
+using qwen3_embedding_4b::testing::Check;
 
 Config GoodConfig() {
   Config config;
@@ -41,7 +41,7 @@ Config GoodConfig() {
 }
 
 void CheckRejects(const Config& config, std::string_view mention) {
-  const std::string problem = qwen3_embedding_8b::CheckConfig(config);
+  const std::string problem = qwen3_embedding_4b::CheckConfig(config);
   Check(!problem.empty(), "config accepted, expected a mention of " +
                               std::string(mention));
   Check(problem.find(mention) != std::string::npos,
@@ -49,9 +49,9 @@ void CheckRejects(const Config& config, std::string_view mention) {
 }
 
 void EditedConfigs() {
-  Check(qwen3_embedding_8b::CheckConfig(GoodConfig()).empty(),
+  Check(qwen3_embedding_4b::CheckConfig(GoodConfig()).empty(),
         "the reference config is refused: " +
-            qwen3_embedding_8b::CheckConfig(GoodConfig()));
+            qwen3_embedding_4b::CheckConfig(GoodConfig()));
   {
     auto config = GoodConfig();
     config.architecture = "qwen2";
@@ -110,7 +110,7 @@ void EditedConfigs() {
   {
     auto config = GoodConfig();
     config.causal = true;
-    Check(qwen3_embedding_8b::CheckConfig(config).empty(),
+    Check(qwen3_embedding_4b::CheckConfig(config).empty(),
           "an explicit causal=true is refused");
   }
   {
@@ -140,7 +140,7 @@ void EditedConfigs() {
   }
 }
 
-void CheckTensor(const qwen3_embedding_8b::Tensor& tensor, std::string_view name,
+void CheckTensor(const qwen3_embedding_4b::Tensor& tensor, std::string_view name,
                  gufo::core::GgmlType type, std::uint32_t cols,
                  std::uint32_t rows) {
   const std::string what(name);
@@ -162,7 +162,7 @@ int RealFile(const std::filesystem::path& path) {
   std::string error;
   const auto reader = gufo::core::GgufReader::OpenFile(path, &error);
   Check(reader != nullptr, "cannot open " + path.string() + ": " + error);
-  const Config config = qwen3_embedding_8b::ReadConfig(*reader);
+  const Config config = qwen3_embedding_4b::ReadConfig(*reader);
   Check(config.architecture == "qwen3", "architecture is " + config.architecture);
   Check(config.block_count == 36U, "block_count");
   Check(config.embedding_length == 4096U, "embedding_length");
@@ -183,13 +183,13 @@ int RealFile(const std::filesystem::path& path) {
   Check(config.eos_token_id == 151643U, "eos_token_id is not 151643");
   Check(config.vocab_size == 151665, "vocab is " + std::to_string(config.vocab_size));
   Check(config.merges > 0, "no merges");
-  Check(qwen3_embedding_8b::CheckConfig(config).empty(),
-        "CheckConfig: " + qwen3_embedding_8b::CheckConfig(config));
-  Check(qwen3_embedding_8b::CheckTensors(*reader).empty(),
-        "CheckTensors: " + qwen3_embedding_8b::CheckTensors(*reader));
+  Check(qwen3_embedding_4b::CheckConfig(config).empty(),
+        "CheckConfig: " + qwen3_embedding_4b::CheckConfig(config));
+  Check(qwen3_embedding_4b::CheckTensors(*reader).empty(),
+        "CheckTensors: " + qwen3_embedding_4b::CheckTensors(*reader));
   Check(reader->GetTensorCount() == 398, "tensor count");
 
-  const auto weights = qwen3_embedding_8b::Weights::Bind(*reader, &error);
+  const auto weights = qwen3_embedding_4b::Weights::Bind(*reader, &error);
   Check(weights.has_value(), "Weights::Bind failed: " + error);
   using gufo::core::GgmlType;
   CheckTensor(weights->token_embd, "token_embd", GgmlType::kQ8_0, 4096, 151665);
@@ -220,17 +220,17 @@ int RealFile(const std::filesystem::path& path) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  qwen3_embedding_8b::testing::TestName() = "config_test";
+  qwen3_embedding_4b::testing::TestName() = "config_test";
   EditedConfigs();
   std::cout << "config_test: edited configs refused with the right reason\n";
-  if (qwen3_embedding_8b::testing::WithoutModel(argc, argv)) {
+  if (qwen3_embedding_4b::testing::WithoutModel(argc, argv)) {
     return 0;
   }
-  const auto model = qwen3_embedding_8b::testing::ModelPath();
+  const auto model = qwen3_embedding_4b::testing::ModelPath();
   if (!model.has_value()) {
-    std::cout << "config_test: QWEN3_EMBEDDING_8B_MODEL unset; real GGUF checks "
+    std::cout << "config_test: QWEN3_EMBEDDING_4B_MODEL unset; real GGUF checks "
                  "skipped\n";
-    return qwen3_embedding_8b::testing::kSkip;
+    return qwen3_embedding_4b::testing::kSkip;
   }
   return RealFile(*model);
 }

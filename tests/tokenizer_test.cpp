@@ -1,7 +1,7 @@
 // Gate G1: the tokenizer, loaded from the Q8_0 GGUF, must give exactly the
 // ids of the reference tokenizer for every NFC case of
 // tests/fixtures/tokenizer_golden.json: the Hugging Face `tokenizers`
-// library running tokenizer.json of Qwen/Qwen3-Embedding-8B at 1d8ad4ca
+// library running tokenizer.json of Qwen/Qwen3-Embedding-4B at 1d8ad4ca
 // (what sentence-transformers uses), on hand-written and random cases with
 // special tokens parsed, no BOS and the EOS appended (see
 // tools/tokenizer_golden.py). Any mismatch fails; the first 20 are printed.
@@ -19,7 +19,7 @@
 // joined string, which is what sentence-transformers encodes) and truncation
 // to 8192 ids.
 //
-// Needs QWEN3_EMBEDDING_8B_MODEL; exits 77 (skipped) without it or without the
+// Needs QWEN3_EMBEDDING_4B_MODEL; exits 77 (skipped) without it or without the
 // fixture.
 
 #include <algorithm>
@@ -41,8 +41,8 @@
 
 namespace {
 
-using qwen3_embedding_8b::Tokenizer;
-using qwen3_embedding_8b::testing::Check;
+using qwen3_embedding_4b::Tokenizer;
+using qwen3_embedding_4b::testing::Check;
 
 std::string Join(const std::vector<std::uint32_t>& ids, std::size_t limit = 40) {
   std::ostringstream out;
@@ -158,10 +158,10 @@ std::vector<Case> ReadCases(const gufo::json::Value& root) {
 }
 
 int Golden(const Tokenizer& tokenizer, const std::filesystem::path& path) {
-  const auto text = qwen3_embedding_8b::testing::ReadFile(path);
+  const auto text = qwen3_embedding_4b::testing::ReadFile(path);
   if (!text.has_value()) {
     std::cout << "tokenizer_test: fixture " << path << " missing; G1 pending\n";
-    return qwen3_embedding_8b::testing::kSkip;
+    return qwen3_embedding_4b::testing::kSkip;
   }
   const gufo::json::Value root = gufo::json::parse(*text);
   Check(root.member_size("eos_id", 0) == 151643, "fixture eos_id");
@@ -279,12 +279,12 @@ int Golden(const Tokenizer& tokenizer, const std::filesystem::path& path) {
       const std::vector<EmbeddingInput> inputs = {EmbeddingInput{
           {{EmbeddingPart::Type::kText, found->second},
            {EmbeddingPart::Type::kText, input}}}};
-      qwen3_embedding_8b::PreparedInputs prepared;
+      qwen3_embedding_4b::PreparedInputs prepared;
       std::size_t failed = 0;
       std::string error;
-      Check(qwen3_embedding_8b::PrepareInputs(tokenizer, inputs, false,
+      Check(qwen3_embedding_4b::PrepareInputs(tokenizer, inputs, false,
                                               &prepared, &failed, &error) ==
-                qwen3_embedding_8b::PrepareStatus::kOk,
+                qwen3_embedding_4b::PrepareStatus::kOk,
             "prompt input refused: " + error);
       const auto joined = Ids(*item.find("ids_joined"));
       Check(prepared.sequences[0] == joined,
@@ -312,15 +312,15 @@ int Golden(const Tokenizer& tokenizer, const std::filesystem::path& path) {
     using gufo::ext::EmbeddingPart;
     const std::vector<EmbeddingInput> inputs = {
         EmbeddingInput{{{EmbeddingPart::Type::kText, text}}}};
-    qwen3_embedding_8b::PreparedInputs prepared;
+    qwen3_embedding_4b::PreparedInputs prepared;
     std::size_t failed = 0;
-    Check(qwen3_embedding_8b::PrepareInputs(tokenizer, inputs, false,
+    Check(qwen3_embedding_4b::PrepareInputs(tokenizer, inputs, false,
                                             &prepared, &failed, nullptr) ==
-              qwen3_embedding_8b::PrepareStatus::kInputTooLong,
+              qwen3_embedding_4b::PrepareStatus::kInputTooLong,
           "a long input was accepted without truncation");
-    Check(qwen3_embedding_8b::PrepareInputs(tokenizer, inputs, true, &prepared,
+    Check(qwen3_embedding_4b::PrepareInputs(tokenizer, inputs, true, &prepared,
                                             &failed, nullptr) ==
-              qwen3_embedding_8b::PrepareStatus::kOk,
+              qwen3_embedding_4b::PrepareStatus::kOk,
           "truncation failed");
     const auto& cut = prepared.sequences[0];
     Check(cut.size() == truncation->member_size("truncated_ids", 0),
@@ -412,11 +412,11 @@ int Golden(const Tokenizer& tokenizer, const std::filesystem::path& path) {
 }  // namespace
 
 int main() {
-  qwen3_embedding_8b::testing::TestName() = "tokenizer_test";
-  const auto model = qwen3_embedding_8b::testing::ModelPath();
+  qwen3_embedding_4b::testing::TestName() = "tokenizer_test";
+  const auto model = qwen3_embedding_4b::testing::ModelPath();
   if (!model.has_value()) {
-    std::cout << "tokenizer_test: QWEN3_EMBEDDING_8B_MODEL unset; skipped\n";
-    return qwen3_embedding_8b::testing::kSkip;
+    std::cout << "tokenizer_test: QWEN3_EMBEDDING_4B_MODEL unset; skipped\n";
+    return qwen3_embedding_4b::testing::kSkip;
   }
   std::string error;
   const auto reader = gufo::core::GgufReader::OpenFile(*model, &error);
@@ -425,5 +425,5 @@ int main() {
   Check(tokenizer.has_value(), "tokenizer load failed: " + error);
   Sanity(*tokenizer);
   return Golden(*tokenizer,
-                qwen3_embedding_8b::testing::FixtureDir() / "tokenizer_golden.json");
+                qwen3_embedding_4b::testing::FixtureDir() / "tokenizer_golden.json");
 }

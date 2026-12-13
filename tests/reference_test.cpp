@@ -19,9 +19,9 @@
 // and the vector file's equal the values recorded in the metadata, each row's
 // SHA-256 equals its recorded row_sha256, and the rows are 128 x 4096 finite
 // float32 of unit length. `--without-model` (CTest
-// qwen3_embedding_8b.reference_without_model) runs only these checks.
+// qwen3_embedding_4b.reference_without_model) runs only these checks.
 //
-// The id checks need QWEN3_EMBEDDING_8B_MODEL (only the header and vocabulary
+// The id checks need QWEN3_EMBEDDING_4B_MODEL (only the header and vocabulary
 // are read); without it the test exits 77 (skipped) after the fixture checks.
 
 #include <algorithm>
@@ -49,11 +49,11 @@ namespace {
 
 using gufo::ext::EmbeddingInput;
 using gufo::ext::EmbeddingPart;
-using qwen3_embedding_8b::PrepareInputs;
-using qwen3_embedding_8b::PrepareStatus;
-using qwen3_embedding_8b::PreparedInputs;
-using qwen3_embedding_8b::Tokenizer;
-using qwen3_embedding_8b::testing::Check;
+using qwen3_embedding_4b::PrepareInputs;
+using qwen3_embedding_4b::PrepareStatus;
+using qwen3_embedding_4b::PreparedInputs;
+using qwen3_embedding_4b::Tokenizer;
+using qwen3_embedding_4b::testing::Check;
 
 constexpr std::size_t kTexts = 128;
 constexpr std::size_t kDim = 4096;
@@ -93,11 +93,11 @@ std::vector<std::uint32_t> Prepare(const Tokenizer& tokenizer,
 }  // namespace
 
 int main(int argc, char** argv) {
-  qwen3_embedding_8b::testing::TestName() = "reference_test";
-  const auto dir = qwen3_embedding_8b::testing::FixtureDir();
-  const auto texts_json = qwen3_embedding_8b::testing::ReadFile(dir / "reference_texts.json");
+  qwen3_embedding_4b::testing::TestName() = "reference_test";
+  const auto dir = qwen3_embedding_4b::testing::FixtureDir();
+  const auto texts_json = qwen3_embedding_4b::testing::ReadFile(dir / "reference_texts.json");
   const auto meta_json =
-      qwen3_embedding_8b::testing::ReadFile(dir / "reference_llamacpp_b9925.json");
+      qwen3_embedding_4b::testing::ReadFile(dir / "reference_llamacpp_b9925.json");
   Check(texts_json.has_value(), "missing reference_texts.json");
   Check(meta_json.has_value(), "missing reference_llamacpp_b9925.json");
   const gufo::json::Value texts_root = gufo::json::parse(*texts_json);
@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
   const auto* vectors = meta_root.find("vectors");
   Check(vectors != nullptr, "metadata has no vectors entry");
   const auto blob =
-      qwen3_embedding_8b::testing::ReadFile(dir / vectors->member_str("file", ""));
+      qwen3_embedding_4b::testing::ReadFile(dir / vectors->member_str("file", ""));
   Check(blob.has_value(), "missing vector file " + vectors->member_str("file", ""));
   Check(blob->size() == kTexts * kDim * sizeof(float),
         "vector file has " + std::to_string(blob->size()) + " bytes");
@@ -156,14 +156,14 @@ int main(int argc, char** argv) {
             << "..., vectors SHA-256 " << blob_sha256.substr(0, 12)
             << "..., 128/128 row SHA-256, 128 x 4096 unit rows (max |norm-1| " << worst_norm
             << ")\n";
-  if (qwen3_embedding_8b::testing::WithoutModel(argc, argv)) {
+  if (qwen3_embedding_4b::testing::WithoutModel(argc, argv)) {
     return 0;
   }
 
-  const auto model = qwen3_embedding_8b::testing::ModelPath();
+  const auto model = qwen3_embedding_4b::testing::ModelPath();
   if (!model.has_value()) {
-    std::cout << "reference_test: QWEN3_EMBEDDING_8B_MODEL unset; id checks skipped\n";
-    return qwen3_embedding_8b::testing::kSkip;
+    std::cout << "reference_test: QWEN3_EMBEDDING_4B_MODEL unset; id checks skipped\n";
+    return qwen3_embedding_4b::testing::kSkip;
   }
   std::string error;
   const auto reader = gufo::core::GgufReader::OpenFile(*model, &error);
@@ -223,7 +223,7 @@ int main(int argc, char** argv) {
       (void)Prepare(*tokenizer, {{EmbeddingPart::Type::kText, text}}, false, &refused);
       Check(refused == PrepareStatus::kInputTooLong,
             id + " is over the limit but was accepted without truncation");
-      Check(expected.size() == qwen3_embedding_8b::kMaxSequenceTokens &&
+      Check(expected.size() == qwen3_embedding_4b::kMaxSequenceTokens &&
                 expected.back() == tokenizer->eos_id(),
             id + " recorded ids are not 8191 + EOS");
     }

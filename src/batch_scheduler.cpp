@@ -9,7 +9,7 @@
 // src/models/embedding_gemma2/batch_scheduler.cpp, MIT, gufo contributors),
 // with the image and audio paths removed.
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 namespace {
 
 /// Runs `work`, and turns an exception into a false return with its message.
@@ -222,4 +222,4 @@ void BatchScheduler::RunNextBatch(std::unique_lock<std::mutex>& lock) {
   changed_.notify_all();
 }
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b

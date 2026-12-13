@@ -5,7 +5,7 @@
 carries no third-party license):
 
 - 40 English search queries, embedded with the model's `query` prompt
-  (config_sentence_transformers.json of Qwen/Qwen3-Embedding-8B @ 1d8ad4ca);
+  (config_sentence_transformers.json of Qwen/Qwen3-Embedding-4B @ 1d8ad4ca);
 - 40 English passages, each answering the query of the same number, embedded
   with the `document` prompt (empty);
 - 32 texts in 16 other languages: one query (English instruction, as the
@@ -21,7 +21,7 @@ tokenizer_golden.json). The token counts recorded here are the Hugging Face
 tokenizer's, EOS included; the reference capture records llama.cpp's own ids.
 
     python3 -I tools/reference/reference_texts.py \
-        --tokenizer /path/to/Qwen3-Embedding-8B/tokenizer.json \
+        --tokenizer /path/to/Qwen3-Embedding-4B/tokenizer.json \
         --output tests/fixtures/reference_texts.json
 
 Requires: tokenizers. Reads only tokenizer.json; checks its SHA-256.
@@ -35,7 +35,7 @@ import unicodedata
 
 import tokenizers
 
-REPO = "Qwen/Qwen3-Embedding-8B"
+REPO = "Qwen/Qwen3-Embedding-4B"
 REVISION = "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af"
 TOKENIZER_SHA256 = "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d"
 EOS = 151643
@@ -451,7 +451,7 @@ def main():
         entry["index"] = index
         entry["text_sha256"] = sha256(entry["text"].encode("utf-8"))
     out = {
-        "schema": "qwen3_embedding_8b.reference-texts.v1",
+        "schema": "qwen3_embedding_4b.reference-texts.v1",
         "generator": "tools/reference/reference_texts.py",
         "seed": SEED,
         "prompts": {

@@ -1,5 +1,5 @@
-#ifndef QWEN3_EMBEDDING_8B_INPUTS_HPP_
-#define QWEN3_EMBEDDING_8B_INPUTS_HPP_
+#ifndef QWEN3_EMBEDDING_4B_INPUTS_HPP_
+#define QWEN3_EMBEDDING_4B_INPUTS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 
 #include "tokenizer/tokenizer.hpp"
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
 /// kInvalidInput: an image part or untokenizable text; the media statuses
 /// match gufo::ext::EmbeddingStatus's, so the service reports the right
@@ -51,6 +51,6 @@ struct PreparedInputs {
 /// one input byte decodes to at least a quarter byte of re-encoded text.
 [[nodiscard]] std::size_t ByteLimit(const Tokenizer& tokenizer);
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b
 
-#endif  // QWEN3_EMBEDDING_8B_INPUTS_HPP_
+#endif  // QWEN3_EMBEDDING_4B_INPUTS_HPP_

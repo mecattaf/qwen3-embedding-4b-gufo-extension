@@ -6,12 +6,12 @@
 
 #include "probe.hpp"
 
-void qwen3_embedding_8b_register(gufo::ext::Registry& registry) {
+void qwen3_embedding_4b_register(gufo::ext::Registry& registry) {
 #if !defined(ENGINE_ENABLE_HIP)
   registry.AddEmbeddingProvider({
-      .id = "qwen3-embedding-8b",
-      .probe = &qwen3_embedding_8b::ProbeQwen3Embedding,
-      .resolve = &qwen3_embedding_8b::ResolveQwen3Embedding,
+      .id = "qwen3-embedding-4b",
+      .probe = &qwen3_embedding_4b::ProbeQwen3Embedding,
+      .resolve = &qwen3_embedding_4b::ResolveQwen3Embedding,
       .create = nullptr,
   });
 #else

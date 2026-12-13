@@ -4,7 +4,7 @@
 
 #include "config.hpp"
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 namespace {
 
 struct Expected {
@@ -137,4 +137,4 @@ std::optional<Weights> Weights::Bind(const core::GgufReader& reader,
   return weights;
 }
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b

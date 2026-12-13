@@ -5,7 +5,7 @@
 
 #include "config.hpp"
 
-namespace qwen3_embedding_8b {
+namespace qwen3_embedding_4b {
 
 std::size_t ByteLimit(const Tokenizer& tokenizer) {
   // An overlong 4-byte UTF-8 sequence decodes to one ASCII byte, so input
@@ -38,7 +38,7 @@ PrepareStatus PrepareInputs(const Tokenizer& tokenizer,
         continue;
       }
       if (error != nullptr) {
-        *error = std::string("qwen3-embedding-8b embeds text only; input has ") +
+        *error = std::string("qwen3-embedding-4b embeds text only; input has ") +
                  (part.type == Part::Type::kImage   ? "an image"
                   : part.type == Part::Type::kAudio ? "an audio"
                                                     : "a video") +
@@ -86,4 +86,4 @@ PrepareStatus PrepareInputs(const Tokenizer& tokenizer,
   return PrepareStatus::kOk;
 }
 
-}  // namespace qwen3_embedding_8b
+}  // namespace qwen3_embedding_4b

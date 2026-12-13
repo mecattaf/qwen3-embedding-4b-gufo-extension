@@ -15,7 +15,7 @@
 // retrieval, each query's nearest passage among the queries' pairs equal to
 // the reference's nearest (reported).
 //
-// The CPU test qwen3_embedding_8b.reference proves the tokenizer gives those
+// The CPU test qwen3_embedding_4b.reference proves the tokenizer gives those
 // ids, so this test measures the forward pass alone.
 //
 // Arguments (all optional; with none it is the ctest gate):
@@ -25,7 +25,7 @@
 //   --save PATH                        write {id, mode, cosine, embedding}
 //                                      JSON lines
 //
-// Needs QWEN3_EMBEDDING_8B_MODEL and a HIP device; exits 77 (skipped)
+// Needs QWEN3_EMBEDDING_4B_MODEL and a HIP device; exits 77 (skipped)
 // without. Written 2026-12-10; not run yet (GPU phase).
 
 #include <hip/hip_runtime.h>
@@ -51,8 +51,8 @@
 
 namespace {
 
-using qwen3_embedding_8b::hip::Activations;
-using qwen3_embedding_8b::hip::EncoderRuntime;
+using qwen3_embedding_4b::hip::Activations;
+using qwen3_embedding_4b::hip::EncoderRuntime;
 
 constexpr std::size_t kTexts = 128;
 constexpr std::size_t kDim = 4096;
@@ -133,12 +133,12 @@ std::map<std::string, std::string> Nearest(
 }  // namespace
 
 int main(int argc, char** argv) {
-  qwen3_embedding_8b::testing::TestName() = "golden_hip_test";
+  qwen3_embedding_4b::testing::TestName() = "golden_hip_test";
   std::vector<std::string> modes;
   std::set<std::string> groups;
   std::string save_path;
   const auto usage = [] {
-    std::cerr << "usage: qwen3_embedding_8b_golden_hip_test [--activations MODE[,MODE]] "
+    std::cerr << "usage: qwen3_embedding_4b_golden_hip_test [--activations MODE[,MODE]] "
                  "[--groups GROUP[,GROUP]] [--save PATH]\n";
     return 2;
   };
@@ -161,9 +161,9 @@ int main(int argc, char** argv) {
       return usage();
     }
   }
-  const auto model = qwen3_embedding_8b::testing::ModelPath();
+  const auto model = qwen3_embedding_4b::testing::ModelPath();
   if (!model) {
-    std::cout << "golden_hip_test: QWEN3_EMBEDDING_8B_MODEL not set; skipped\n";
+    std::cout << "golden_hip_test: QWEN3_EMBEDDING_4B_MODEL not set; skipped\n";
     return 77;
   }
   int devices = 0;
@@ -171,12 +171,12 @@ int main(int argc, char** argv) {
     std::cout << "golden_hip_test: no HIP device; skipped\n";
     return 77;
   }
-  const auto dir = qwen3_embedding_8b::testing::FixtureDir();
-  const auto texts_json = qwen3_embedding_8b::testing::ReadFile(dir / "reference_texts.json");
+  const auto dir = qwen3_embedding_4b::testing::FixtureDir();
+  const auto texts_json = qwen3_embedding_4b::testing::ReadFile(dir / "reference_texts.json");
   const auto meta_json =
-      qwen3_embedding_8b::testing::ReadFile(dir / "reference_llamacpp_b9925.json");
+      qwen3_embedding_4b::testing::ReadFile(dir / "reference_llamacpp_b9925.json");
   const auto blob =
-      qwen3_embedding_8b::testing::ReadFile(dir / "reference_llamacpp_b9925.f32");
+      qwen3_embedding_4b::testing::ReadFile(dir / "reference_llamacpp_b9925.f32");
   if (!texts_json || !meta_json || !blob) {
     std::cout << "FAIL golden_hip_test: reference fixtures missing under " << dir << "\n";
     return 1;
@@ -232,7 +232,7 @@ int main(int argc, char** argv) {
             << double(report.attention_scratch_bytes) / 1e6 << " MB)"
             << (report.managed_fallback ? ", managed fallback" : "") << "\n";
   if (modes.empty()) {
-    modes.emplace_back(qwen3_embedding_8b::hip::ToString(encoder->options().activations));
+    modes.emplace_back(qwen3_embedding_4b::hip::ToString(encoder->options().activations));
   }
   std::ofstream save;
   if (!save_path.empty()) {
@@ -248,7 +248,7 @@ int main(int argc, char** argv) {
   bool passed = true;
   for (const auto& mode_name : modes) {
     Activations mode{};
-    if (!qwen3_embedding_8b::hip::ParseActivations(mode_name, &mode)) {
+    if (!qwen3_embedding_4b::hip::ParseActivations(mode_name, &mode)) {
       std::cerr << "unknown activations " << mode_name << "\n";
       return 2;
     }
