@@ -1,0 +1,168 @@
+{
+ "schema": "qwen3_embedding_4b.llamacpp-probes.v1",
+ "what": "reported checks on the llama.cpp b9925 CPU reference: the prompt_name route's per-part ids against the joined string, and the model card's four texts against its published scores",
+ "texts_sha256": "47bf3909c676ea7f4fe45a65c6fa8d2a70e84eab52cb7cd595db5d3cf0c1f5ef",
+ "vectors_sha256": "592094fa7a4f3d9cb3b74fd30ad55a4a7928dea00684560caef5bd2d44593ee5",
+ "server": {
+  "argv": [
+   "llama-server",
+   "-m",
+   "Qwen3-Embedding-4B-Q8_0.gguf",
+   "--embedding",
+   "--pooling",
+   "last",
+   "-c",
+   "8448",
+   "-b",
+   "8192",
+   "-ub",
+   "8192",
+   "-ngl",
+   "0",
+   "--device",
+   "none",
+   "-t",
+   "16",
+   "-tb",
+   "16",
+   "-fa",
+   "on",
+   "-np",
+   "1",
+   "--no-cache-prompt",
+   "--cache-ram",
+   "0",
+   "--host",
+   "127.0.0.1",
+   "--no-webui"
+  ],
+  "binary_sha256": "0c09bbf26c96c57f9879fee85a7205f0f9157aabf9df7bd499bcc93fdfb22b93",
+  "build_info": "b9925-ed8c261",
+  "log_sha256": "191e3d59536181d8de0addb4214a45770afcaecd58fb611b7cdeae3cf28d4c21"
+ },
+ "model": {
+  "file": "Qwen3-Embedding-4B-Q8_0.gguf",
+  "size": 4279660224
+ },
+ "started_utc": "2026-12-13T01:14:39Z",
+ "seconds_total": 5.1,
+ "cgroup_memory_peak_bytes": 1417461760,
+ "prompt_route": {
+  "queries": 56,
+  "per_part_equal_to_joined": 53,
+  "differing": [
+   {
+    "id": "q-en-03",
+    "input": "difference between a list and a tuple in Python",
+    "joined_ids": 29,
+    "per_part_ids": 29,
+    "first_difference": 18,
+    "joined_ids_at": [
+     198,
+     2859,
+     40422,
+     18192,
+     1948
+    ],
+    "per_part_ids_at": [
+     198,
+     2859,
+     25,
+     59251,
+     1948
+    ],
+    "joined_reembedded_max_abs_diff_vs_fixture": 3.59468949051589e-09,
+    "cosine_per_part_vs_joined": 0.9985030755810926,
+    "nearest_joined": "d-en-03",
+    "nearest_per_part": "d-en-03",
+    "own_pair": "d-en-03",
+    "own_pair_score_joined": 0.8068077250423581,
+    "own_pair_score_per_part": 0.8047433827547972
+   },
+   {
+    "id": "q-en-17",
+    "input": "right to erasure under GDPR",
+    "joined_ids": 25,
+    "per_part_ids": 26,
+    "first_difference": 18,
+    "joined_ids_at": [
+     198,
+     2859,
+     42352,
+     311,
+     2714
+    ],
+    "per_part_ids_at": [
+     198,
+     2859,
+     25,
+     1291,
+     311
+    ],
+    "joined_reembedded_max_abs_diff_vs_fixture": 3.484787972074521e-09,
+    "cosine_per_part_vs_joined": 0.9932071241989013,
+    "nearest_joined": "d-en-17",
+    "nearest_per_part": "d-en-17",
+    "own_pair": "d-en-17",
+    "own_pair_score_joined": 0.7316907215830741,
+    "own_pair_score_per_part": 0.7329491016613949
+   },
+   {
+    "id": "q-sw",
+    "input": "Mlima Kilimanjaro uko wapi?",
+    "joined_ids": 31,
+    "per_part_ids": 32,
+    "first_difference": 18,
+    "joined_ids_at": [
+     198,
+     2859,
+     65207,
+     4659,
+     64
+    ],
+    "per_part_ids_at": [
+     198,
+     2859,
+     25,
+     44,
+     4659
+    ],
+    "joined_reembedded_max_abs_diff_vs_fixture": 2.9152249503283656e-09,
+    "cosine_per_part_vs_joined": 0.9963756692132476,
+    "nearest_joined": "d-sw",
+    "nearest_per_part": "d-sw",
+    "own_pair": "d-sw",
+    "own_pair_score_joined": 0.7996552443882937,
+    "own_pair_score_per_part": 0.7982028745717591
+   }
+  ]
+ },
+ "model_card": {
+  "source": "Qwen3-Embedding-4B README (sentence-transformers example), file card-README.md",
+  "published": [
+   [
+    0.7534257769584656,
+    0.1146894246339798
+   ],
+   [
+    0.03198453038930893,
+    0.6258305311203003
+   ]
+  ],
+  "reference_q8_0_cpu": [
+   [
+    0.7479059274430903,
+    0.11427121321826404
+   ],
+   [
+    0.031744065552625024,
+    0.6244982248324593
+   ]
+  ],
+  "max_abs_diff": 0.005519849515375319,
+  "per_part_ids_equal_to_joined": [
+   true,
+   true
+  ]
+ }
+}
