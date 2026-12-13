@@ -1,6 +1,11 @@
-# GPU phase: what is left to run on gfx1151
+# GPU phase on gfx1151
 
-Everything below needs the GPU and none of it has run for 0.1.0. Each step
+Everything below needs the GPU. H1 to H4 ran for 0.1.0 on 2026-12-13 and
+every gate passed; the results are in
+[QUALITY](QUALITY.md#gpu-run-2026-12-13); the FP32 reference was captured
+and G4 passes ([QUALITY](QUALITY.md#fp32-reference)). The README's `gufo
+model install` route is what remains (see
+[QUALITY](QUALITY.md#not-verified)). Each step
 names its command, its gate and what a pass or a failure means. Order: H1,
 H2, H3, then H4 if time allows; stop at the first failed gate, fix it in the
 worktree, push, restage, rebuild ([RECIPES](RECIPES.md)) and rerun. The gates
@@ -150,6 +155,7 @@ numbers show the 8B path unchanged. This is the only GPU evidence for the
 
 ## After the GPU phase
 
-Update `docs/STATUS.md`, `docs/QUALITY.md`, the README table and
-`registry/qwen3_embedding_4b.json` (notes) with the measured values and dates;
-tag the release; compute the registry digest on a clean clone of the tag.
+Update `docs/STATUS.md`, `docs/QUALITY.md` and the README table with the
+measured values and dates (done for 0.1.0); tag the release; compute the
+registry digest on a clean clone of the tag; write the registry entry's
+notes from the measured values.

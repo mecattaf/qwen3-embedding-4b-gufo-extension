@@ -1,0 +1,88 @@
+{
+ "gate": {
+  "mean": 0.999,
+  "min": 0.995
+ },
+ "fp32_reference": {
+  "model": "Qwen/Qwen3-Embedding-4B",
+  "revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+  "dtype": "float32",
+  "transformers": "5.17.0",
+  "torch": "2.14.1",
+  "texts_sha256": "47bf3909c676ea7f4fe45a65c6fa8d2a70e84eab52cb7cd595db5d3cf0c1f5ef",
+  "vectors_sha256": "bfb27e1ca7d76c15c9a3f461a465c25055b965c377781c3db190c276dd33fffd"
+ },
+ "rows_compared": 128,
+ "rows_missing_from_fp32": 0,
+ "ids_missing_from_fp32": [],
+ "ids_equal_llamacpp": 128,
+ "ids_differ": [],
+ "llamacpp_cpu_vs_fp32": {
+  "n": 128,
+  "min": 0.998955173836858,
+  "mean": 0.9995405592094696,
+  "max": 0.9997342092192325,
+  "groups": {
+   "document": {
+    "n": 40,
+    "min": 0.9994313688336887,
+    "mean": 0.9996564722589658
+   },
+   "edge": {
+    "n": 8,
+    "min": 0.998955173836858,
+    "mean": 0.9994558805120027
+   },
+   "long": {
+    "n": 8,
+    "min": 0.9991669938713814,
+    "mean": 0.9993293461726656
+   },
+   "multilingual": {
+    "n": 32,
+    "min": 0.999014546734089,
+    "mean": 0.9994796469360145
+   },
+   "query": {
+    "n": 40,
+    "min": 0.9994596984321408,
+    "mean": 0.9995325543255914
+   }
+  },
+  "worst": [
+   [
+    "e-single-word",
+    0.998955173836858
+   ],
+   [
+    "d-he",
+    0.999014546734089
+   ],
+   [
+    "q-he",
+    0.9990829152713407
+   ],
+   [
+    "e-special-tokens",
+    0.9991012582123532
+   ],
+   [
+    "long-en-near-7900",
+    0.9991669938713814
+   ]
+  ]
+ },
+ "own_pair_nearest": {
+  "note": "only over pairs fully present",
+  "fp32": [
+   55,
+   56
+  ],
+  "llamacpp_cpu": [
+   55,
+   56
+  ]
+ },
+ "gpu_vs_fp32": {},
+ "pass": null
+}

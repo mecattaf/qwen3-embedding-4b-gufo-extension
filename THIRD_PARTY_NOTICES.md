@@ -182,7 +182,9 @@ SOFTWARE.
 ## qwen3_embedding_8b 0.2.0 (the engine)
 
 Source: the `qwen3_embedding_8b` extension, release 0.2.0, the author's own
-earlier repository (`mecattaf/qwen3-embedding-8b-gufo-extension`). This
+earlier repository
+(https://github.com/mecattaf/qwen3-embedding-8b-gufo-extension, tag `v0.2.0`,
+commit `0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0`). This
 extension starts from that tree (see `UPSTREAM.md`); the files are licensed
 here under MIT (see `LICENSE`, Copyright (c) 2026 mecattaf). The code that
 extension itself adapted is credited in the entries above.

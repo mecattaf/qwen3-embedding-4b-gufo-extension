@@ -1,0 +1,38 @@
+{
+ "what": "The Qwen3-Embedding-8B Q8_0 GGUF through this engine (golden_hip_test --geometry 8b) against the qwen3_embedding_8b extension's own llama.cpp b9925 fixtures, both activation modes; vectors compared with that extension's own saved GPU vectors (its 0.2.0 kit run)",
+ "date": "2026-12-13",
+ "commit": "6114ad86b261088f28f1f92dbf6770bab0c8acee",
+ "gufo": "v0.41.0",
+ "kernel": "Linux 7.4.0-rc6",
+ "kit_output": "$WORK/gpu-kit/out/e4b-gpu-chain-20261213T014427Z/e4b-gpu-8b-regress",
+ "load_line": "loaded in 146.63 s (upload 137.15 s, warm-up 0.14 s), weights 8.04 GB, scratch 2.81 GB (attention 545.26 MB)",
+ "exact": {
+  "min": 0.999063,
+  "mean": 0.999743,
+  "max": 0.999859,
+  "g3": "pass",
+  "batch_packed_vs_alone_min": 1.0
+ },
+ "llamacpp_q8": {
+  "min": 0.999524,
+  "mean": 0.999826,
+  "max": 0.999907,
+  "g3": "pass",
+  "batch_packed_vs_alone_min": 0.999646,
+  "batch": "FAIL (below 0.9999), as in the 8B extension's own run"
+ },
+ "expected_from_8b_extension": {
+  "exact_min": 0.999063,
+  "exact_mean": 0.999743,
+  "load": "weights 8.04 GB, scratch 2.81 GB (attention 545.26 MB)"
+ },
+ "vectors_vs_8b_extension": {
+  "rows": 256,
+  "bit_identical_rows": 256,
+  "max_cosine_distance": 0.0
+ },
+ "vectors_file": {
+  "name": "golden-8b-regress.jsonl (kit output, not committed)",
+  "sha256": "4dcd1acffc0b0c59c2a2375cf0efe3d7f962b873fc75d915800c131691dcf527"
+ }
+}

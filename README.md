@@ -5,13 +5,16 @@ A community [Gufo](https://github.com/gufo-org/gufo) extension that serves
 from its official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151, Linux only.
 
-Status: 0.1.0 is in development. It is a sibling of the
+Status: 0.1.0. It is a sibling of the
 `qwen3_embedding_8b` extension: the same engine with the model shape passed at
 run time and set to Qwen3-Embedding-4B (hidden 2560, FFN 9728), under its own
 name, provider id and model key (see `UPSTREAM.md`). It compiles against Gufo
-v0.41.0 (host and HIP targets) and its CPU tests pass, and the tokenizer gives
-llama.cpp's ids on all 128 reference texts. **Nothing has run on a GPU yet**
-and no GPU vector has been compared with a reference ([STATUS](docs/STATUS.md)).
+v0.41.0 (host and HIP targets), its CPU tests pass, and the tokenizer gives
+llama.cpp's ids on all 128 reference texts. On gfx1151 its kernel tests pass
+at the 4B and 8B widths, its vectors match a llama.cpp b9925 CPU reference
+of the same GGUF (min cosine 0.999263, mean 0.999728 over 128 texts, in
+process and over `gufo serve embedding`), and it serves with 7.14 GB of
+GPU-visible memory ([QUALITY](docs/QUALITY.md#gpu-run-2026-12-13)).
 
 - Extension `qwen3_embedding_4b`, provider `qwen3-embedding-4b`, model IDs
   `qwen3-embedding-4b` and `Qwen3-Embedding-4B`, model key `gguf:qwen3_embedding_4b`.
@@ -35,16 +38,19 @@ and no GPU vector has been compared with a reference ([STATUS](docs/STATUS.md)).
   control token.
 
 ```sh
-gufo extension install /path/to/qwen3-embedding-4b-gufo-extension --yes   # run: local path, builds the module only
-gufo diagnose --section extensions     # provider qwen3-embedding-4b: available  (NOT RUN)
+gufo extension install qwen3_embedding_4b --yes   # once listed; or <this repository's URL>@<commit of tag v0.1.0>
+gufo diagnose --section extensions     # provider qwen3-embedding-4b: available
 gufo model install qwen3-embedding-4b  # NOT RUN
 gufo serve embedding --model qwen3-embedding-4b \
-  --served-model-name qwen3-embedding-4b   # NOT RUN
+  --served-model-name qwen3-embedding-4b   # NOT RUN (by name)
 ```
 
-The local-path install was run into an empty store with Gufo v0.41.0's SDK: it
-builds the module, and no module was loaded and no GPU used. The other three
-commands have not been run. `gufo model install` fetches the GGUF only, so `prompt_name` needs the
+The install (from a local checkout of the release sources) and `gufo
+diagnose` were run with Gufo v0.41.0 into an empty store, and `gufo serve
+embedding --model <directory>` served a directory
+holding the GGUF and the checkpoint's `config_sentence_transformers.json`
+on the GPU. `gufo model install` and serving by name have not been run
+(they download from the Hub). `gufo model install` fetches the GGUF only, so `prompt_name` needs the
 model directory the [guide](docs/qwen3-embedding-4b.md#queries-and-documents)
 describes. The guide covers requests, prompts, truncation, `dimensions` and the
 one option.
@@ -63,13 +69,13 @@ Every claim carries one label: **written**, **compiled**, **cpu-tested**
 | Tokenizer ids equal to the Hugging Face tokenizer (G1) | 0 mismatches on 262 gated cases; the checkpoint's `tokenizer.json` hashes equal to the 8B's | cpu-tested |
 | Reference ids (G1b) | 128 of 128 texts (45,807 ids) and 56 of 56 `prompt_name` queries give llama.cpp b9925's ids | cpu-tested |
 | llama.cpp b9925 CPU vectors of the same GGUF, 128 x 2560 | committed as `tests/fixtures/reference_llamacpp_b9925.{json,f32}` | measured (CPU) |
-| Kernels at widths 2560 and 9728 | audited by reading, no kernel changed; tests written | read, written, compiled |
-| Kernels (G2), llama.cpp parity (G3), FP32 parity (G4), serve (G5), memory, speed | - | not run |
-| 8B checkpoint through this engine | CPU parts only (config, tensors, binding, memory plan) | cpu-tested |
-
-Expected, not measured: about 6.6 GB of GPU-visible memory resident (4.27 GB of
-weights and 2.30 GB of scratch at 8,192 batch tokens, from the allocation
-expressions), and about 0.45 times the 8B's cost per token from the FLOP count.
+| Kernels (G2) at widths 2560, 4096, 9728 and 12288 | `ops_hip` 102 of 102 checks pass on gfx1151; no kernel changed | measured |
+| llama.cpp parity (G3), default `exact` | min 0.999263, mean 0.999728, 0 of 128 texts below 0.999; packed batches equal texts alone (1.000000) | measured |
+| Serve (G5) | provider available; same parity over HTTP; `prompt_name` route min 0.999300 on 56 queries; over-limit and image requests refused as documented | measured |
+| Memory | weights 4.27 GB, scratch 2.30 GB; GTT 7.14 GB with the server loaded; server RSS peak 4.43 GB at load, 254 MB ready | measured |
+| Speed, one request at a time | 27 tokens 70 ms; 8,192 tokens 7.06 s (1,161 tokens/s); 64 short texts 1.70 s (37.7 texts/s); measured under CPU load from another job | measured |
+| 8B checkpoint through this engine (`--geometry 8b`) | min 0.999063, mean 0.999743; vectors bit-identical to the 8B extension's | measured |
+| FP32 parity (G4) against the original checkpoint | min 0.999570, mean 0.999813, closer to FP32 than the llama.cpp reference (min 0.998955, mean 0.999541) | measured |
 
 ## Building
 
@@ -97,7 +103,7 @@ Known to build:
 
 | Gufo | Commit | API | Date |
 | --- | --- | --- | --- |
-| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | host and HIP targets built, CPU tests passed, module installed with the SDK (2026-12-13); GPU not run |
+| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | host and HIP targets built, CPU tests passed, module installed with the SDK, GPU tests and serve passed on gfx1151 (2026-12-13) |
 
 ## Tests
 
@@ -134,8 +140,7 @@ phase checks against it: `reference_texts.py` (the 128 frozen texts),
 `llamacpp_reference.py` (the llama.cpp CPU capture), `llamacpp_probes.py`
 (two reported checks on that reference: the `prompt_name` route and the model
 card's texts), `serve_parity.py` (the same comparison over HTTP) and
-`hf_reference.py` and `g4_compare.py` (the FP32 reference and its comparison,
-not run yet). `docs/` holds [the guide](docs/qwen3-embedding-4b.md),
+`hf_reference.py` and `g4_compare.py` (the FP32 reference and its comparison). `docs/` holds [the guide](docs/qwen3-embedding-4b.md),
 [quality](docs/QUALITY.md), [status](docs/STATUS.md), [the kernel
 audit](docs/ENGINE.md), [the GPU steps](docs/HARDWARE.md) and [build
 recipes](docs/RECIPES.md).

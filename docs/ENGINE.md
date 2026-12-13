@@ -8,8 +8,8 @@ assumptions.
 
 Evidence labels: **read** (from the code at this commit), **compiled** (built
 for gfx1151 with the Gufo v0.41.0 SDK), **cpu-tested** (passed under ctest on
-the CPU), **written** (a GPU test exists and compiles, not run yet),
-**measured** (run on the GPU).
+the CPU), **written** (a GPU test exists and compiles), **measured** (run on the
+GPU: section 4 ran on gfx1151 on 2026-12-13 and passed).
 
 ## 1. The geometry
 
@@ -150,11 +150,11 @@ branch (listed in `UPSTREAM.md`):
   failing inside the first layer;
 - the byte expressions moved to `plan.hpp`, unchanged.
 
-The reading is not a GPU run: until `qwen3_embedding_4b.ops_hip` passes on
-gfx1151 at the 4B widths, the 4B projections are **read** and **written**,
-not **measured**.
+The reading is not a GPU run. `qwen3_embedding_4b.ops_hip` has since passed
+on gfx1151 at the 4B widths (102 of 102 checks, 2026-12-13,
+[QUALITY](QUALITY.md#h1-kernels)), so the 4B projections are **measured**.
 
-## 4. GPU tests that back this audit (written, compiled, not run)
+## 4. GPU tests that back this audit (measured: all pass on gfx1151)
 
 `tests/ops_hip_test.cpp`, `qwen3_embedding_4b.ops_hip` (labels `hip`, `gpu`):
 
@@ -199,5 +199,6 @@ buffers `EncoderRuntime::Impl::Allocate` allocates, checked equal at load).
 The 8B row equals the 8B extension's load log on gfx1151 ("weights 8.04 GB,
 scratch 2.81 GB (attention 545.26 MB)", printed as bytes / 1e9 and / 1e6 with
 two decimals); `config_test` checks it at that precision. The 4B's resident
-total is 6.58 GB before the HIP runtime's own allocations (assumed, not
-measured).
+total is 6.58 GB before the HIP runtime's own allocations; measured on
+gfx1151, the load report prints "weights 4.27 GB, scratch 2.30 GB (attention
+545.26 MB)" and GTT use with the server loaded is 7.14 GB.

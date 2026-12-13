@@ -2,8 +2,9 @@
 
 This extension serves Qwen3-Embedding-4B. It is the engine of the
 `qwen3_embedding_8b` Gufo extension (release 0.2.0, the author's own earlier
-repository `mecattaf/qwen3-embedding-8b-gufo-extension`, commit `400a6d1`)
-with the model shape changed to the 4B's. That extension continued a
+repository `mecattaf/qwen3-embedding-8b-gufo-extension`, tag `v0.2.0`, commit
+`0b2f6e0ebf736f0f9dabe04ea7e6133a8fefc9f0`) with the model shape changed to
+the 4B's. That extension continued a
 Qwen3-Embedding-8B extension written for Gufo v0.33.0, ported to v0.41.0
 (extension API 0.3.76); its own provenance is in its `UPSTREAM.md`. Code
 adapted from other projects is listed with sources, revisions and licenses in
@@ -11,8 +12,9 @@ adapted from other projects is listed with sources, revisions and licenses in
 
 ## What was imported
 
-`git archive 400a6d1` of the 8B extension, in the first commit ("Import
-qwen3_embedding_8b sources at 400a6d1"), without:
+The 8B extension's tree at release 0.2.0 (imported from its development
+commit `400a6d1`, whose `src/`, `tests/` outside the fixtures and
+`extension.*` are identical to the published `v0.2.0`), without:
 
 - `tests/fixtures/reference_llamacpp_b9925.{json,f32}`: llama.cpp vectors of
   the 8B model, useless for the 4B. They are re-captured for the 4B.
@@ -23,12 +25,12 @@ qwen3_embedding_8b sources at 400a6d1"), without:
 
 ## What was changed
 
-1. Mechanical rename (second commit): `qwen3_embedding_8b` to
+1. Mechanical rename: `qwen3_embedding_8b` to
    `qwen3_embedding_4b`, `qwen3-embedding-8b` to `qwen3-embedding-4b`,
    `QWEN3_EMBEDDING_8B` to `QWEN3_EMBEDDING_4B`, `Qwen3-Embedding-8B` to
    `Qwen3-Embedding-4B`, `docs/qwen3-embedding-8b.md` to
    `docs/qwen3-embedding-4b.md`. No behaviour change.
-2. Shape and manifest (third commit):
+2. Shape and manifest:
    - `src/config.hpp`: hidden 4096 to 2560, feed-forward 12288 to 9728. Layers
      (36), heads (32/8 of 128), vocabulary (151665) and the 8,192-token limit
      are the same for both models. The Q width (32 x 128 = 4096) stays, so
@@ -58,12 +60,12 @@ qwen3_embedding_8b sources at 400a6d1"), without:
    name `Qwen/Qwen3-Embedding-8B` @ `1d8ad4ca` as the tokenizer source. The
    4B checkpoint's `tokenizer.json` has the same SHA-256
    (`83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d`), so
-   the fixtures are valid unchanged; the second commit's mechanical rename had
-   altered them and the third commit restores the imported bytes (the
-   reference text set is hashed by the reference fixtures).
+   the fixtures are valid unchanged; the mechanical rename had altered them
+   and step 2 restored the imported bytes (the reference text set is hashed
+   by the reference fixtures).
 4. The built-in `query`/`document` prompts of `src/probe.cpp` equal the 4B
    checkpoint's `config_sentence_transformers.json` at `5cf2132a`; no change.
-5. Run-time geometry (branch `engine`). The shape is one value, not
+5. Run-time geometry. The shape is one value, not
    compile-time constants; the kernels are unchanged. `docs/ENGINE.md` holds
    the kernel-by-kernel audit at the 4B and 8B widths.
    - `src/config.hpp`: `Geometry` (layers, hidden, feed_forward, heads,
@@ -97,7 +99,7 @@ qwen3_embedding_8b sources at 400a6d1"), without:
      the real 8B GGUF's header. `ops_hip_test` keeps every 8B check and adds
      the 4B widths and partial row tiles. `golden_hip_test` takes
      `--geometry 4b|8b`, `--fixtures DIR` and `--model PATH`.
-6. Integration (this branch's `main`):
+6. Integration:
    - `tools/reference/llamacpp_reference.py`, `llamacpp_probes.py`,
      `tests/fixtures/reference_llamacpp_b9925.{json,f32}` and
      `docs/artifacts/llamacpp-probes.json` (the 4B's llama.cpp b9925 CPU
@@ -109,8 +111,11 @@ qwen3_embedding_8b sources at 400a6d1"), without:
      minimum its predecessor had observed (0.999508, an 8B figure that says
      nothing about the 4B). The gate stays min 0.999 and mean 0.9995.
    - `tools/reference/serve_bench.py`: port 18094 in its example.
-   - Docs: README, `docs/{QUALITY,STATUS,HARDWARE,RECIPES}.md`,
-     `registry/qwen3_embedding_4b.json` (a draft).
+   - Docs: README, `docs/{QUALITY,STATUS,HARDWARE,RECIPES}.md`.
+7. GPU phase: the measured results of H1 to H4 and the FP32 reference
+   (`tests/fixtures/reference_hf_fp32.{json,f32}`) in the docs and
+   `docs/artifacts/`. No source file changed: every gate passed at the
+   sources as integrated.
    - Late 8B changes: the 8B extension's published `main` was compared with
      the imported tree; no file under `src/`, `tests/` (outside fixtures) or
      `extension.*` differs, so nothing under `src/` was ported.

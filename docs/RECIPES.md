@@ -94,8 +94,8 @@ flock -w 3600 $WORK/locks/build.lock \
 
 This builds `gufo_ext_module_qwen3_embedding_4b` with the deployed Gufo's own
 SDK into a fresh store and an empty HOME, as a user's `gufo extension install`
-would. Not run until the GPU phase: `gufo diagnose --section extensions --json`
-(the provider listed `available`).
+would. `gufo diagnose --section extensions --json` then lists the provider
+`available` (run in H3, 2026-12-13).
 
 ## 7. The directory served in H3
 

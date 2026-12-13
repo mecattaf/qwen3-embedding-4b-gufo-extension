@@ -16,15 +16,22 @@ State of qwen3_embedding_4b 0.1.0. Evidence labels: **written**, **compiled**,
 | llama.cpp b9925 CPU reference vectors (R1), 128 x 2560 | captured and committed with row and file hashes | measured (CPU) |
 | Module install into an empty store with the v0.41.0 SDK | builds and installs | compiled |
 | Manifest | one provider (`qwen3-embedding-4b`, HIP target `gufo_qwen3_embedding_4b_hip`); no CPU provider and no CPU-served model id | read |
-| `ops_hip_test` at the 4B and 8B widths (G2) | written and compiled, not run | written, compiled |
-| `golden_hip_test` (G3), 4B and `--geometry 8b` | written and compiled, not run | written, compiled |
-| FP32 reference (R2) and G4 | not captured | not run |
-| Serve parity, latency, memory, throughput (G5) | not run | not run |
-| 8B through this engine on the GPU | not run; only the CPU parts (config, tensors, binding, memory plan) ran | cpu-tested |
-| Install by URL, `gufo model install` | not run | not run |
+| `ops_hip_test` at the 4B and 8B widths (G2) | pass on gfx1151: 102 of 102 checks (48 `[4B]`, 33 `[8B]`, 9 `[rows]`, 12 shared); no kernel changed | measured (`$WORK/gpu-kit/out/e4b-gpu-chain-20261213T014427Z/e4b-gpu-ops`) |
+| `golden_hip_test` (G3), 4B | pass in `exact` (default): min 0.999263, mean 0.999728, 0 of 128 below 0.999, packed vs alone 1.000000; `llamacpp-q8` (diagnostic) min 0.998955, batch 0.999478 | measured (`$WORK/gpu-kit/out/e4b-gpu-chain-20261213T014427Z/e4b-gpu-golden`) |
+| FP32 reference (R2) and G4 | R2 captured for all 128 texts (CPU); G4 pass: GPU `exact` against FP32 min 0.999570, mean 0.999813, closer than llama.cpp b9925 (min 0.998955, mean 0.999541) | measured (`$WORK/gpu-kit/out/e4b-fp32-ref-20261213T014235Z`) |
+| `gufo serve embedding` (G5) | provider available; G3 over HTTP min 0.999263, mean 0.999728; `prompt_name` route min 0.999300 on 56 queries; request checks pass; GTT 7.14 GB loaded; 70 ms for 27 tokens, 7.06 s for 8,192 tokens, 1.70 s for 64 texts (under CPU load) | measured (`$WORK/gpu-kit/out/e4b-gpu-chain-20261213T014427Z/e4b-gpu-serve`) |
+| 8B through this engine on the GPU (`--geometry 8b`) | min 0.999063, mean 0.999743, as the 8B extension measured; all 256 vectors bit-identical to its own | measured (`$WORK/gpu-kit/out/e4b-gpu-chain-20261213T014427Z/e4b-gpu-8b-regress`) |
+| Install by URL | see the registry entry's pull request (run on the tagged public commit) | measured by the filer |
+| `gufo model install` and serve by name | not run (downloads from the Hub) | not run |
 
-Nothing in this repository has run on a GPU. Every performance or memory
-figure is **assumed** until the hardware steps run.
+## GPU phase (2026-12-13)
+
+H1 to H4 ran on gfx1151 with Gufo v0.41.0 under Linux 7.4.0-rc6, in one kit
+job (`$WORK/gpu-kit/out/e4b-gpu-chain-20261213T014427Z`, 10 minutes 20 seconds of
+device time, no amdgpu reset, timeout or fault in the kernel log), at commit
+`6114ad8`. Every gate passed; the gate used for filing is G3, not G3r. The
+numbers, per step, are in [QUALITY](QUALITY.md#gpu-run-2026-12-13). Speed
+was measured while a CPU-only job ran on the host's other lane.
 
 ## Decisions
 
@@ -65,5 +72,4 @@ imported from: no file under `src/`, `tests/` (outside the fixtures) or
 
 ## Not done
 
-See the table above and [QUALITY](QUALITY.md#not-verified). The next step is
-[HARDWARE](HARDWARE.md) H1.
+See the table above and [QUALITY](QUALITY.md#not-verified).

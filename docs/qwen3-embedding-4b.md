@@ -105,8 +105,8 @@ Changing the prompt changes every vector: rebuild the index.
 ## Memory and speed
 
 The weights take 4.27 GB of GPU-visible memory and the scratch for one
-8,192-token batch 2.30 GB, from the allocation expressions
-([ENGINE](ENGINE.md) section 5; cpu-tested arithmetic, not a measurement).
-The load report prints the real figures. Speed is not yet measured; the
-FLOP count suggests about 0.45 times the Qwen3-Embedding-8B's cost per token
-(assumed).
+8,192-token batch 2.30 GB; with the server loaded, GTT use is 7.14 GB
+(measured on gfx1151 with Gufo v0.41.0). One request at a time: a 27-token
+text takes 70 ms, an 8,192-token text 7.06 s, and 64 short texts in one
+request 1.70 s, about 0.5 to 0.6 times the Qwen3-Embedding-8B's time
+(measured while another CPU job ran on the host; [QUALITY](QUALITY.md#h3-serve)).
