@@ -10,7 +10,7 @@ namespace qwen3_embedding_4b {
 
 /// The sentence-transformers prompts of Qwen/Qwen3-Embedding-4B, verbatim
 /// from its config_sentence_transformers.json (revision
-/// 1d8ad4ca9b3dd8059ad90a75d4983776a23d44af): queries take the instruction,
+/// 5cf2132abc99cad020ac570b19d031efec650f2b): queries take the instruction,
 /// documents take nothing. The GGUF does not carry them.
 inline constexpr std::string_view kQueryPrompt =
     "Instruct: Given a web search query, retrieve relevant passages that "

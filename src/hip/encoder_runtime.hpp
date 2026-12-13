@@ -56,7 +56,7 @@ struct LoadReport {
 
 /// The Qwen3-Embedding-4B forward pass on one HIP device: Q8_0 weights
 /// resident as stored, causal attention per sequence, last-token pooling,
-/// L2-normalized 4096-wide FP32 embeddings.
+/// L2-normalized 2560-wide FP32 embeddings.
 class EncoderRuntime {
 public:
   /// Loads the Q8_0 GGUF at `model_path` onto the device, allocates scratch

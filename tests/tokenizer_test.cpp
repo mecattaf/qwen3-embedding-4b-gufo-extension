@@ -1,7 +1,7 @@
 // Gate G1: the tokenizer, loaded from the Q8_0 GGUF, must give exactly the
 // ids of the reference tokenizer for every NFC case of
 // tests/fixtures/tokenizer_golden.json: the Hugging Face `tokenizers`
-// library running tokenizer.json of Qwen/Qwen3-Embedding-4B at 1d8ad4ca
+// library running tokenizer.json of Qwen/Qwen3-Embedding-8B at 1d8ad4ca (the same file as the 4B's)
 // (what sentence-transformers uses), on hand-written and random cases with
 // special tokens parsed, no BOS and the EOS appended (see
 // tools/tokenizer_golden.py). Any mismatch fails; the first 20 are printed.

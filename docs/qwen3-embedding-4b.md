@@ -1,13 +1,12 @@
 # Qwen3-Embedding-4B
 
-Qwen3-Embedding-4B turns text into 4096-dimensional unit vectors for search,
+Qwen3-Embedding-4B turns text into 2560-dimensional unit vectors for search,
 clustering and classification in 100+ languages and code. This extension
 serves the official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151 (Strix Halo), Linux only.
 
 Status: compiled and CPU-tested against Gufo v0.41.0; the GPU path has not
-been run on this release yet. See [STATUS](STATUS.md) and
-[QUALITY](QUALITY.md) before relying on it.
+been run yet.
 
 ## Files
 
@@ -15,13 +14,13 @@ been run on this release yet. See [STATUS](STATUS.md) and
 gufo model install qwen3-embedding-4b
 ```
 
-This downloads `Qwen3-Embedding-4B-Q8_0.gguf` (8,047,105,824 bytes, SHA-256
-`d20ddc71e8a5c4344f2343481e242233a997dc5eaff442427a945836c97b4deb`) from
+This downloads `Qwen3-Embedding-4B-Q8_0.gguf` (4,279,660,224 bytes, SHA-256
+`b60ae5ce2dd6a0b77f82cadf21def1f310a3e10cde380ad0081b07a9d416949d`) from
 [Qwen/Qwen3-Embedding-4B-GGUF](https://huggingface.co/Qwen/Qwen3-Embedding-4B-GGUF)
-at revision `69d0e58a13e463cd99a9b83e3f5fee7c10265fab` (Apache-2.0, not
+at revision `f4602530db1d980e16da9d7d3a70294cf5c190be` (Apache-2.0, not
 gated). A path to the same file works too. Only that Q8_0 file is
 supported: the probe accepts exactly the Qwen3-Embedding-4B geometry (36
-layers, hidden 4096, 32/8 heads of 128, FFN 12288, last-token pooling, EOS
+layers, hidden 2560, 32/8 heads of 128, FFN 9728, last-token pooling, EOS
 appended, no LM head) with Q8_0 matrices. Other quantizations, the f16 GGUF
 and the safetensors checkpoint are refused with the reason.
 
@@ -49,7 +48,7 @@ provider declares.
 - Vectors are L2-normalized, so cosine similarity and dot product rank the
   same. `dimensions` takes 128, 256, 512 or 768 (Gufo's host rule); the host
   keeps the leading components and normalizes again. The model card's other
-  widths (32 to 4096) are a client-side truncation of the full vector.
+  widths (32 to 2560) are a client-side truncation of the full vector.
 - Text that spells a special token, such as `<|endoftext|>` or
   `<|im_start|>`, is read as that token, as llama.cpp's server and the Hugging
   Face tokenizer both do.
@@ -72,7 +71,7 @@ instead:
 mkdir -p ~/models/qwen3-embedding-4b
 ln -s /path/to/Qwen3-Embedding-4B-Q8_0.gguf ~/models/qwen3-embedding-4b/
 curl -L -o ~/models/qwen3-embedding-4b/config_sentence_transformers.json \
-  https://huggingface.co/Qwen/Qwen3-Embedding-4B/resolve/1d8ad4ca9b3dd8059ad90a75d4983776a23d44af/config_sentence_transformers.json
+  https://huggingface.co/Qwen/Qwen3-Embedding-4B/resolve/5cf2132abc99cad020ac570b19d031efec650f2b/config_sentence_transformers.json
 sha256sum ~/models/qwen3-embedding-4b/config_sentence_transformers.json
 # 10667c72ddb772627bf1780cb7f86af8e2ae0032b8c243c731172064105c6961  (expected)
 gufo serve embedding --model ~/models/qwen3-embedding-4b \
@@ -92,7 +91,7 @@ sentence-transformers does with `prompt_name`. Options 1 and 2 therefore give
 the same ids: on the 56 queries of the reference set, both reach the ids
 llama.cpp tokenized for the joined string (cpu-tested), including the three
 where the prompt's final `:` merges with the query's first letters
-(`:right`). See [QUALITY](QUALITY.md#prompt-route).
+(`:right`).
 
 Changing the prompt changes every vector: rebuild the index.
 
@@ -104,5 +103,5 @@ Changing the prompt changes every vector: rebuild the index.
 
 ## Memory and speed
 
-The weights take 8.05 GB of GPU-visible memory, plus scratch for the batch
-(reported at load). Not re-measured on Gufo v0.41.0; see [STATUS](STATUS.md).
+The weights take 4.28 GB of GPU-visible memory, plus scratch for the batch
+(reported at load). Not yet measured.

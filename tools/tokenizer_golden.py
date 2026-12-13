@@ -2,7 +2,7 @@
 """Write tests/fixtures/tokenizer_golden.json from the Hugging Face tokenizer.
 
 The reference is the `tokenizers` library running the original model's
-tokenizer.json (Qwen/Qwen3-Embedding-4B at the pinned revision below), which
+tokenizer.json (Qwen/Qwen3-Embedding-8B at the pinned revision below), which
 is what sentence-transformers and transformers use. For every case it records
 the ids `Tokenizer.encode(text)` gives (special tokens parsed, the
 post-processor's <|endoftext|> appended), plus:
@@ -18,7 +18,7 @@ post-processor's <|endoftext|> appended), plus:
   EOS.
 
     python3 tools/tokenizer_golden.py \
-        --tokenizer /path/to/Qwen3-Embedding-4B/tokenizer.json \
+        --tokenizer /path/to/Qwen3-Embedding-8B/tokenizer.json \
         --output tests/fixtures/tokenizer_golden.json
 
 Requires: tokenizers. Reads only tokenizer.json; checks its SHA-256.
@@ -32,7 +32,7 @@ import unicodedata
 
 import tokenizers
 
-REPO = "Qwen/Qwen3-Embedding-4B"
+REPO = "Qwen/Qwen3-Embedding-8B"
 REVISION = "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af"
 TOKENIZER_SHA256 = "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d"
 EOS = 151643
@@ -58,8 +58,8 @@ HANDWRITTEN = [
     ("whitespace", "\n"),
     ("code", "def f(x):\n    return x**2 + 1  # square plus one\n"),
     ("code", "for (int i = 0; i < n; ++i) { sum += a[i] * b[i]; }"),
-    ("code", '{"model": "qwen3-embedding-4b", "input": ["a", "b"], "dimensions": 512}'),
-    ("code", "https://huggingface.co/Qwen/Qwen3-Embedding-4B-GGUF/resolve/main/x.gguf?download=true"),
+    ("code", '{"model": "qwen3-embedding-8b", "input": ["a", "b"], "dimensions": 512}'),
+    ("code", "https://huggingface.co/Qwen/Qwen3-Embedding-8B-GGUF/resolve/main/x.gguf?download=true"),
     ("markdown", "# Title\n\n- item **bold** _italic_ `code`\n> quote\n\n| a | b |\n|---|---|"),
     ("punctuation", "!!! ??? ... --- ___ *** ### @@@ $$$ %%% ^^^ &&& ((( ))) [[[ ]]] {{{ }}}"),
     ("punctuation", "Query:Explain gravity"),
@@ -78,7 +78,7 @@ HANDWRITTEN = [
     ("emoji", "I love 🍕 and 🍣! 👍🏽 👨‍👩‍👧‍👦 🏳️‍🌈 ❤️"),
     ("symbols", "∑ x² ≤ ∞ — ≠ ≈ ± × ÷ √ ∂ ∫ ∀ ∃ ∈ ∉ ⊂ ∪ ∩ → ⇒ ↔"),
     ("symbols", "€100 £50 ¥1000 ₹500 © ® ™ § ¶ † ‡ • … ‰ ′ ″"),
-    ("mixed", "Le modèle Qwen3-Embedding-4B 支持 100+ 语言, including العربية and 日本語."),
+    ("mixed", "Le modèle Qwen3-Embedding-8B 支持 100+ 语言, including العربية and 日本語."),
     ("special", "literal <|endoftext|> and <|im_end|> inside text"),
     ("special", "<|im_start|>user\nhello<|im_end|>\n<|im_start|>assistant\n"),
     ("special", "<think>reasoning</think> <tool_call>{\"a\":1}</tool_call>"),
@@ -229,7 +229,7 @@ def main():
 
     special = sorted(int(k) for k in tok.get_added_tokens_decoder())
     fixture = {
-        "schema": "qwen3_embedding_4b.tokenizer-golden.v2",
+        "schema": "qwen3_embedding_8b.tokenizer-golden.v2",
         "reference": {
             "library": f"tokenizers {tokenizers.__version__}",
             "python": sys.version.split()[0],

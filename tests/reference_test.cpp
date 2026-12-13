@@ -17,7 +17,7 @@
 //
 // Fixture integrity, gated without the GGUF too: the text fixture's SHA-256
 // and the vector file's equal the values recorded in the metadata, each row's
-// SHA-256 equals its recorded row_sha256, and the rows are 128 x 4096 finite
+// SHA-256 equals its recorded row_sha256, and the rows are 128 x 2560 finite
 // float32 of unit length. `--without-model` (CTest
 // qwen3_embedding_4b.reference_without_model) runs only these checks.
 //
@@ -56,7 +56,7 @@ using qwen3_embedding_4b::Tokenizer;
 using qwen3_embedding_4b::testing::Check;
 
 constexpr std::size_t kTexts = 128;
-constexpr std::size_t kDim = 4096;
+constexpr std::size_t kDim = 2560;
 // Texts with the `query` prompt in the frozen set (40 English queries and
 // 16 multilingual ones).
 constexpr std::size_t kPromptRoutes = 56;
@@ -115,7 +115,7 @@ int main(int argc, char** argv) {
         "reference_texts.json SHA-256 " + texts_sha256 + " differs from the metadata's " +
             texts_entry->member_str("sha256", ""));
 
-  // The vectors: 128 rows of 4096 little-endian float32, unit length, the
+  // The vectors: 128 rows of 2560 little-endian float32, unit length, the
   // file and every row hashing to the recorded SHA-256.
   const auto* vectors = meta_root.find("vectors");
   Check(vectors != nullptr, "metadata has no vectors entry");
@@ -154,7 +154,7 @@ int main(int argc, char** argv) {
   Check(worst_norm < 1e-5, "a reference row is not unit length");
   std::cout << "reference_test: fixtures intact: texts SHA-256 " << texts_sha256.substr(0, 12)
             << "..., vectors SHA-256 " << blob_sha256.substr(0, 12)
-            << "..., 128/128 row SHA-256, 128 x 4096 unit rows (max |norm-1| " << worst_norm
+            << "..., 128/128 row SHA-256, 128 x 2560 unit rows (max |norm-1| " << worst_norm
             << ")\n";
   if (qwen3_embedding_4b::testing::WithoutModel(argc, argv)) {
     return 0;

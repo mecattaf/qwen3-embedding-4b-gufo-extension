@@ -25,7 +25,7 @@ Two steps, so each locked run on the shared host stays short:
         --output tests/fixtures/reference_llamacpp_b9925.json
 
 `merge` writes the metadata JSON and, next to it, the vectors as raw
-little-endian float32 rows (`.f32`, 128 x 4096) in text order.
+little-endian float32 rows (`.f32`, 128 x 2560) in text order.
 
 Requires: numpy. Network: only 127.0.0.1, to the server this script starts.
 """
@@ -47,7 +47,7 @@ import numpy as np
 
 EOS = 151643
 MAX_TOKENS = 8192
-DIM = 4096
+DIM = 2560
 
 
 def sha256_bytes(data):

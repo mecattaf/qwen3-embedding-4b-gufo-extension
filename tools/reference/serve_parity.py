@@ -41,7 +41,7 @@ TARGET = 0.999508                     # 0.1.0's observed minimum, reported
 def gate(cosines):
     return min(cosines) >= GATE_MIN and sum(cosines) / len(cosines) >= GATE_MEAN
 
-# Model card of Qwen/Qwen3-Embedding-4B @ 1d8ad4ca (sentence-transformers and
+# Model card of Qwen/Qwen3-Embedding-4B @ 5cf2132a (sentence-transformers and
 # transformers examples), the same texts as tools/reference/llamacpp_probes.py.
 CARD_QUERIES = ["What is the capital of China?", "Explain gravity"]
 CARD_DOCUMENTS = [
@@ -50,8 +50,8 @@ CARD_DOCUMENTS = [
     "weight to physical objects and is responsible for the movement of planets "
     "around the sun.",
 ]
-CARD_SCORES = [[0.7493016123771667, 0.0750647559762001],
-               [0.08795969933271408, 0.6318399906158447]]
+CARD_SCORES = [[0.7534257769584656, 0.1146894246339798],
+               [0.03198453038930893, 0.6258305311203003]]
 
 
 def embed(url, model, body):

@@ -15,7 +15,7 @@
 2. Model card. The four texts of the Qwen3-Embedding-4B model card (two
    queries with the `query` prompt, two passages) are embedded and their 2 x 2
    cosine scores compared with the scores the card publishes for the original
-   checkpoint, [[0.7493, 0.0751], [0.0880, 0.6318]].
+   checkpoint, [[0.7534, 0.1147], [0.0320, 0.6258]].
 
 The server runs exactly as for the reference capture (same arguments, CPU
 only, prompt cache off). Usage:
@@ -39,7 +39,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llamacpp_reference as ref  # noqa: E402
 
-# Model card of Qwen/Qwen3-Embedding-4B @ 1d8ad4ca: sentence-transformers and
+# Model card of Qwen/Qwen3-Embedding-4B @ 5cf2132a: sentence-transformers and
 # transformers usage (the vLLM example prints slightly different numbers).
 CARD_QUERIES = ["What is the capital of China?", "Explain gravity"]
 CARD_DOCUMENTS = [
@@ -48,8 +48,8 @@ CARD_DOCUMENTS = [
     "weight to physical objects and is responsible for the movement of planets "
     "around the sun.",
 ]
-CARD_SCORES = [[0.7493016123771667, 0.0750647559762001],
-               [0.08795969933271408, 0.6318399906158447]]
+CARD_SCORES = [[0.7534257769584656, 0.1146894246339798],
+               [0.03198453038930893, 0.6258305311203003]]
 
 
 def unit(vec):
@@ -208,7 +208,7 @@ def main():
             "differing": route,
         },
         "model_card": {
-            "source": "Qwen/Qwen3-Embedding-4B README @ 1d8ad4ca (sentence-transformers "
+            "source": "Qwen/Qwen3-Embedding-4B README @ 5cf2132a (sentence-transformers "
                       "and transformers examples)",
             "published": CARD_SCORES,
             "reference_q8_0_cpu": scores,

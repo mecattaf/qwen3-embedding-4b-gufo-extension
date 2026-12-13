@@ -5,21 +5,19 @@ A community [Gufo](https://github.com/gufo-org/gufo) extension that serves
 from its official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151 (Strix Halo), Linux only.
 
-Status: 0.2.0 is in development. It compiles against Gufo v0.41.0 (host and
-HIP targets), its CPU tests pass, and llama.cpp reference vectors for a
-frozen 128-text set are captured on the CPU; **its GPU path has not been run
-on v0.41.0**. 0.1.0 ran on Gufo v0.33.0; its quality figure is declared
-below, not re-measured. See [docs/STATUS.md](docs/STATUS.md),
-[docs/QUALITY.md](docs/QUALITY.md) and, for what is left,
-[docs/HARDWARE.md](docs/HARDWARE.md).
+Status: 0.1.0 is in development. The tree is imported from the
+`qwen3_embedding_8b` 0.2.0 extension (see `UPSTREAM.md`) with the shape set to
+Qwen3-Embedding-4B (hidden 2560, FFN 9728). It compiles against Gufo v0.41.0
+(host and HIP targets) and its CPU tests pass; **nothing has run on a GPU yet**
+and no vector has been compared with a reference for the 4B.
 
 - Extension `qwen3_embedding_4b`, provider `qwen3-embedding-4b`, model IDs
-  `qwen3-embedding-4b` and `Qwen3-Embedding-4B`, model key `gguf:qwen3`.
+  `qwen3-embedding-4b` and `Qwen3-Embedding-4B`, model key `gguf:qwen3_embedding_4b`.
   (The registry extension `qwen3_embedding` by twstagg serves
   Qwen3-Embedding-0.6B from safetensors; the two install side by side.)
 - `--model` takes the `.gguf` file or a directory holding exactly one. The
-  probe accepts only the Qwen3-Embedding-4B geometry (36 layers, hidden 4096,
-  32/8 heads of 128, FFN 12288, last-token pooling, EOS appended, no LM head)
+  probe accepts only the Qwen3-Embedding-4B geometry (36 layers, hidden 2560,
+  32/8 heads of 128, FFN 9728, last-token pooling, EOS appended, no LM head)
   with Q8_0 matrices.
 - `prompt_name` (`query`, `document`) works when `--model` is a directory
   with the GGUF and the checkpoint's `config_sentence_transformers.json`; the
@@ -28,8 +26,8 @@ below, not re-measured. See [docs/STATUS.md](docs/STATUS.md),
   [guide](docs/qwen3-embedding-4b.md#queries-and-documents).
 - Tokenization is a port of llama.cpp's Qwen2 byte-level BPE (build 9925).
   It gives the Hugging Face tokenizer's ids on every NFC case of the fixture;
-  see [QUALITY](docs/QUALITY.md#tokenizer) for the two documented
-  differences (NFC normalization, and `</s>` read as a control token).
+  the two documented differences are NFC normalization and `</s>` read as a
+  control token.
 
 ```sh
 gufo extension install /path/to/qwen3-embedding-4b-gufo-extension --yes
@@ -39,34 +37,22 @@ gufo serve embedding --model qwen3-embedding-4b \
   --served-model-name qwen3-embedding-4b
 ```
 
-These commands have not been run for 0.2.0 (the module install was run from a
-local path; [HARDWARE](docs/HARDWARE.md) H3). `gufo model install` fetches the
+These commands have not been run yet. `gufo model install` fetches the
 GGUF only, so `prompt_name` needs the model directory the
 [guide](docs/qwen3-embedding-4b.md#queries-and-documents) describes. The
 guide covers requests, prompts, truncation and the one option.
 
 ## Evidence
 
-Every claim carries one label: **declared** (stated by an earlier build and
-not re-checked here), **read** (checked in code or metadata), **compiled**,
-**cpu-tested** (run on the CPU, result observed), **reference-captured** (a
-reference implementation's output recorded), **measured**, or **not yet
-measured**. Nothing has run on a GPU for 0.2.0.
+Every claim carries one label: **read** (checked in code or metadata),
+**compiled**, **cpu-tested** (run on the CPU, result observed), **measured**,
+or **not yet measured**.
 
 | Claim | Value | Label |
 | --- | --- | --- |
-| GGUF pinned | `Qwen/Qwen3-Embedding-4B-GGUF` @ `69d0e58a`, `Qwen3-Embedding-4B-Q8_0.gguf`, 8,047,105,824 B, SHA-256 `d20ddc71...7deb4deb` | measured: `models.lock.json` from the Hub's LFS metadata; the same SHA-256 hashed from a local copy, 2026-12-10 |
-| Host and HIP targets build against Gufo v0.41.0 | zero warnings from this extension's sources; a clean clone builds too | compiled, 2026-12-10 ([STATUS](docs/STATUS.md)) |
-| Module builds with `gufo extension install` (v0.41.0 SDK, fresh store) | `Installed qwen3_embedding_4b 0.2.0` | compiled, 2026-12-10 |
-| GGUF accepted by the probe and config reader | 398 tensors, 36 layers, vocabulary 151,665, last-token pooling, EOS appended | cpu-tested (header read), 2026-12-10 |
-| Tokenizer ids equal to the Hugging Face tokenizer (`Qwen/Qwen3-Embedding-4B` @ `1d8ad4ca`) | every NFC case of `tests/fixtures/tokenizer_golden.json`; the prompt route; truncation to 8,192 ids | cpu-tested, 2026-12-10 ([QUALITY](docs/QUALITY.md#tokenizer)) |
-| Reference vectors: llama.cpp b9925 on the CPU, same GGUF, 128 frozen texts | `tests/fixtures/reference_llamacpp_b9925.{json,f32}` | reference-captured, 2026-12-10 ([QUALITY](docs/QUALITY.md#reference-set)) |
-| Tokenizer and input preparation give llama.cpp's ids on those 128 texts | 128/128 texts, 45,807 ids, 0 mismatches (text sent as one part); the `prompt_name` route (prompt and input as two parts, as Gufo sends them) gives the same ids for 56/56 queries ([QUALITY](docs/QUALITY.md#prompt-route)) | cpu-tested, 2026-12-10 |
-| Why the parts are joined | encoding each part on its own, this extension's rule until decision D1, gave other ids for 3 of the 56 queries, and their vectors sat at cosine 0.9925 to 0.9979 from the joined string's ([STATUS](docs/STATUS.md#decisions-before-the-gpu-run)) | reference-captured (llama.cpp CPU), 2026-12-10 |
-| Model card scores (two queries x two passages) | 0.7510 / 0.0727 / 0.0874 / 0.6323 against the published 0.7493 / 0.0751 / 0.0880 / 0.6318 (largest difference 0.0023) | reference-captured (llama.cpp CPU, same GGUF), 2026-12-10; GPU path not run |
-| Vectors match llama.cpp b9925 | cosine >= 0.999508 on 128 texts | **declared** by 0.1.0, from the author's production build on Gufo v0.33.0 (`77dff828`); its texts and vectors were not carried over. Not yet measured on v0.41.0: the GPU test against the new reference is written, not run; it gates on 0.1.0's own thresholds (min >= 0.999, mean >= 0.9995) and reports 0.999508 as the target |
-| Vectors match the FP32 original checkpoint | - | not yet measured (needs more than the 12 GiB per-job memory of 2026-12-10, or the GPU phase) |
-| GPU kernels (`ops_hip_test`), end-to-end serve, memory, throughput | - | not yet measured ([HARDWARE](docs/HARDWARE.md)) |
+| GGUF pinned | `Qwen/Qwen3-Embedding-4B-GGUF` @ `f4602530`, `Qwen3-Embedding-4B-Q8_0.gguf`, 4,279,660,224 B, SHA-256 `b60ae5ce...416949d` | read (Hub metadata), recorded in `models.lock.json` and `docs/artifacts/model-pins.json` |
+| Tokenizer ids equal to the Hugging Face tokenizer | `tests/fixtures/tokenizer_golden.json`, generated for the 8B; the 4B `tokenizer.json` has the same SHA-256 | read (checksum compared) |
+| Everything else (GPU kernels, parity against llama.cpp and FP32, end-to-end serve, memory, speed) | - | not yet measured |
 
 ## Building
 
@@ -84,7 +70,7 @@ The promise is source compatibility; rebuild the module for each Gufo.
 Production code includes only promised headers: `<gufo/ext/embeddings.hpp>`,
 `<gufo/ext/gguf_reader.hpp>`, `<gufo/ext/json.hpp>`,
 `<gufo/ext/options.hpp>`, `<gufo/ext/registry.hpp>` and the generated
-constants header. The HIP helpers 0.1.0 took from
+constants header. The HIP helpers the 8B extension took from
 `<gufo/ext/experimental/...>` are now local copies (credited in
 `THIRD_PARTY_NOTICES.md`). One test, `ops_hip_test`, still includes
 `<gufo/ext/experimental/ggml_dequant.hpp>` for its CPU dequantization
@@ -94,8 +80,7 @@ Known to build:
 
 | Gufo | Commit | API | Date |
 | --- | --- | --- | --- |
-| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | 2026-12-10 (0.2.0): host and HIP targets built, CPU tests passed; GPU not run |
-| 0.33.0 | `77dff828be02a498e9951694f31b024e7ac87119` | 0.2.21 | 0.1.0, as the source extension `qwen3_embedding` |
+| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | host and HIP targets built, CPU tests passed (this release, 2026-12-13); GPU not run |
 
 ## Tests
 
@@ -130,7 +115,7 @@ phase checks against it: `reference_texts.py` (the 128 frozen texts),
 `llamacpp_reference.py` (the llama.cpp CPU capture), `llamacpp_probes.py`
 (two reported checks on that reference: the `prompt_name` route and the model
 card's texts), `serve_parity.py` (the same comparison over HTTP) and
-`hf_reference.py` (the FP32 reference, not run yet). The GPU steps are listed in [docs/HARDWARE.md](docs/HARDWARE.md).
+`hf_reference.py` (the FP32 reference, not run yet).
 
 ## Credits
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""G4 reference: the original checkpoint (Qwen/Qwen3-Embedding-4B @ 1d8ad4ca)
+"""G4 reference: the original checkpoint (Qwen/Qwen3-Embedding-4B @ 5cf2132a)
 in transformers, FP32 or BF16 on the CPU, on tests/fixtures/reference_texts.json.
 
 What sentence-transformers runs for this model, without the library: the
 Hugging Face tokenizer (EOS appended by its post-processor, so texts marked
 `truncate` are cut to 8191 ids + EOS like the extension), one text per forward
 (no padding), the last token's final hidden state, L2-normalized. Writes
-`<out>.json` (ids and metadata) and `<out>.f32` (128 x 4096 float32 rows).
+`<out>.json` (ids and metadata) and `<out>.f32` (128 x 2560 float32 rows).
 
     python3 -I tools/reference/hf_reference.py \
         --model $WEIGHTS/gufoext-qwen3-embedding-4b-bf16 \

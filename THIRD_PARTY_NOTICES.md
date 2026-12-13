@@ -178,3 +178,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## qwen3_embedding_8b 0.2.0 (the engine)
+
+Source: the `qwen3_embedding_8b` extension, release 0.2.0, the author's own
+earlier repository (`mecattaf/qwen3-embedding-8b-gufo-extension`). This
+extension starts from that tree (see `UPSTREAM.md`); the files are licensed
+here under MIT (see `LICENSE`, Copyright (c) 2026 mecattaf). The code that
+extension itself adapted is credited in the entries above.

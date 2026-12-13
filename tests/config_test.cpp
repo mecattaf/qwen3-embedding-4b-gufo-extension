@@ -21,8 +21,8 @@ Config GoodConfig() {
   config.architecture = "qwen3";
   config.block_count = 36;
   config.context_length = 40960;
-  config.embedding_length = 4096;
-  config.feed_forward_length = 12288;
+  config.embedding_length = 2560;
+  config.feed_forward_length = 9728;
   config.head_count = 32;
   config.head_count_kv = 8;
   config.key_length = 128;
@@ -89,8 +89,24 @@ void EditedConfigs() {
   }
   {
     auto config = GoodConfig();
-    config.embedding_length = 2560;  // Qwen3-Embedding-4B
-    CheckRejects(config, "qwen3.embedding_length");
+    config.embedding_length = 4096;  // Qwen3-Embedding-8B
+    CheckRejects(config, "qwen3.embedding_length is 4096, expected 2560");
+  }
+  {
+    auto config = GoodConfig();
+    config.embedding_length = 1024;  // Qwen3-Embedding-0.6B
+    CheckRejects(config, "qwen3.embedding_length is 1024, expected 2560");
+  }
+  {
+    auto config = GoodConfig();
+    config.feed_forward_length = 12288;  // Qwen3-Embedding-8B
+    CheckRejects(config, "qwen3.feed_forward_length is 12288, expected 9728");
+  }
+  {
+    auto config = GoodConfig();
+    config.embedding_length = 4096;  // the 8B shape, both widths
+    config.feed_forward_length = 12288;
+    CheckRejects(config, "qwen3.embedding_length is 4096, expected 2560");
   }
   {
     auto config = GoodConfig();
@@ -165,8 +181,8 @@ int RealFile(const std::filesystem::path& path) {
   const Config config = qwen3_embedding_4b::ReadConfig(*reader);
   Check(config.architecture == "qwen3", "architecture is " + config.architecture);
   Check(config.block_count == 36U, "block_count");
-  Check(config.embedding_length == 4096U, "embedding_length");
-  Check(config.feed_forward_length == 12288U, "feed_forward_length");
+  Check(config.embedding_length == 2560U, "embedding_length");
+  Check(config.feed_forward_length == 9728U, "feed_forward_length");
   Check(config.head_count == 32U, "head_count");
   Check(config.head_count_kv == 8U, "head_count_kv");
   Check(config.key_length == 128U && config.value_length == 128U,
@@ -192,25 +208,25 @@ int RealFile(const std::filesystem::path& path) {
   const auto weights = qwen3_embedding_4b::Weights::Bind(*reader, &error);
   Check(weights.has_value(), "Weights::Bind failed: " + error);
   using gufo::core::GgmlType;
-  CheckTensor(weights->token_embd, "token_embd", GgmlType::kQ8_0, 4096, 151665);
-  Check(weights->token_embd.bytes == 660046080, "token_embd bytes");
-  CheckTensor(weights->output_norm, "output_norm", GgmlType::kF32, 4096, 1);
+  CheckTensor(weights->token_embd, "token_embd", GgmlType::kQ8_0, 2560, 151665);
+  Check(weights->token_embd.bytes == 412528800, "token_embd bytes");
+  CheckTensor(weights->output_norm, "output_norm", GgmlType::kF32, 2560, 1);
   Check(weights->layers.size() == 36, "layer count");
   for (std::size_t index = 0; index < weights->layers.size(); ++index) {
     const auto& layer = weights->layers[index];
     const std::string prefix = "blk." + std::to_string(index) + ".";
-    CheckTensor(layer.attn_norm, prefix + "attn_norm", GgmlType::kF32, 4096, 1);
-    CheckTensor(layer.q, prefix + "attn_q", GgmlType::kQ8_0, 4096, 4096);
-    CheckTensor(layer.k, prefix + "attn_k", GgmlType::kQ8_0, 4096, 1024);
-    CheckTensor(layer.v, prefix + "attn_v", GgmlType::kQ8_0, 4096, 1024);
+    CheckTensor(layer.attn_norm, prefix + "attn_norm", GgmlType::kF32, 2560, 1);
+    CheckTensor(layer.q, prefix + "attn_q", GgmlType::kQ8_0, 2560, 4096);
+    CheckTensor(layer.k, prefix + "attn_k", GgmlType::kQ8_0, 2560, 1024);
+    CheckTensor(layer.v, prefix + "attn_v", GgmlType::kQ8_0, 2560, 1024);
     CheckTensor(layer.q_norm, prefix + "attn_q_norm", GgmlType::kF32, 128, 1);
     CheckTensor(layer.k_norm, prefix + "attn_k_norm", GgmlType::kF32, 128, 1);
     CheckTensor(layer.attn_output, prefix + "attn_output", GgmlType::kQ8_0, 4096,
-                4096);
-    CheckTensor(layer.ffn_norm, prefix + "ffn_norm", GgmlType::kF32, 4096, 1);
-    CheckTensor(layer.gate, prefix + "ffn_gate", GgmlType::kQ8_0, 4096, 12288);
-    CheckTensor(layer.up, prefix + "ffn_up", GgmlType::kQ8_0, 4096, 12288);
-    CheckTensor(layer.down, prefix + "ffn_down", GgmlType::kQ8_0, 12288, 4096);
+                2560);
+    CheckTensor(layer.ffn_norm, prefix + "ffn_norm", GgmlType::kF32, 2560, 1);
+    CheckTensor(layer.gate, prefix + "ffn_gate", GgmlType::kQ8_0, 2560, 9728);
+    CheckTensor(layer.up, prefix + "ffn_up", GgmlType::kQ8_0, 2560, 9728);
+    CheckTensor(layer.down, prefix + "ffn_down", GgmlType::kQ8_0, 9728, 2560);
   }
   std::cout << "config_test: real GGUF " << path << " matches: 398 tensors, "
             << "36 layers, vocab 151665, pooling last\n";

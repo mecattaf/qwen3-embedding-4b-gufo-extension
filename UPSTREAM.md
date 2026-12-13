@@ -1,27 +1,65 @@
 # Provenance
 
-This repository continues the Qwen3-Embedding-4B Gufo extension that the owner
-(mecattaf) wrote for Gufo v0.33.0 and ran from his NixOS configuration.
+This extension serves Qwen3-Embedding-4B. It is the engine of the
+`qwen3_embedding_8b` Gufo extension (release 0.2.0, the author's own earlier
+repository `mecattaf/qwen3-embedding-8b-gufo-extension`, commit `400a6d1`)
+with the model shape changed to the 4B's. That extension continued a
+Qwen3-Embedding-8B extension written for Gufo v0.33.0, ported to v0.41.0
+(extension API 0.3.76); its own provenance is in its `UPSTREAM.md`. Code
+adapted from other projects is listed with sources, revisions and licenses in
+`THIRD_PARTY_NOTICES.md`.
 
-- First commit: the files of `deployment-config`
-  `pkgs/gufo-extensions/qwen3-embedding` at deployment-config commit
-  `configuration-snapshot`, byte for byte. That directory
-  is a snapshot of the extension's original local repository, commit
-  `4eb92c68288f158e2eee80a717dde06da3f90ed1` (tag `wp2-done`, extension
-  `qwen3_embedding` 0.1.0, Gufo v0.33.0 `77dff828`). The original repository
-  has no public remote and its history was not available, so the history
-  starts at the snapshot. The snapshot left out `tests/fixtures`, `docs`,
-  `functional` and `tools`; `docs/QUALITY.md` and the golden fixtures of
-  0.1.0 are therefore not here, and 0.1.0's quality figure (cosine >=
-  0.999508 against llama.cpp b9925 on 128 texts) is quoted as declared, not
-  re-measured.
-- Then: renamed to `qwen3_embedding_4b` (provider `qwen3-embedding-4b`),
-  because the registry extension `qwen3_embedding` (twstagg,
-  Qwen3-Embedding-0.6B) owns the old names; ported to Gufo v0.41.0
-  (extension API 0.3.76); `prompt_name` through model directories (text
-  parts encoded one by one at first, joined into one string since decision
-  D1 in `docs/STATUS.md`); models[] and `models.lock.json`; a tokenizer fixture against
-  the Hugging Face tokenizer. See `git log` and `docs/STATUS.md`.
+## What was imported
 
-Code adapted from other projects is listed with sources, revisions and
-licenses in `THIRD_PARTY_NOTICES.md`.
+`git archive 400a6d1` of the 8B extension, in the first commit ("Import
+qwen3_embedding_8b sources at 400a6d1"), without:
+
+- `tests/fixtures/reference_llamacpp_b9925.{json,f32}`: llama.cpp vectors of
+  the 8B model, useless for the 4B. They are re-captured for the 4B.
+- `docs/STATUS.md`, `MIGRATION.md`, `REVIEW.md`, `HARDWARE.md`, `QUALITY.md`,
+  `registry-entry-draft.md`, `docs/artifacts/` and `registry/`: records of the
+  8B's own runs and filing.
+- `models.lock.json`: the 8B's pin.
+
+## What was changed
+
+1. Mechanical rename (second commit): `qwen3_embedding_8b` to
+   `qwen3_embedding_4b`, `qwen3-embedding-8b` to `qwen3-embedding-4b`,
+   `QWEN3_EMBEDDING_8B` to `QWEN3_EMBEDDING_4B`, `Qwen3-Embedding-8B` to
+   `Qwen3-Embedding-4B`, `docs/qwen3-embedding-8b.md` to
+   `docs/qwen3-embedding-4b.md`. No behaviour change.
+2. Shape and manifest (third commit):
+   - `src/config.hpp`: hidden 4096 to 2560, feed-forward 12288 to 9728. Layers
+     (36), heads (32/8 of 128), vocabulary (151665) and the 8,192-token limit
+     are the same for both models. The Q width (32 x 128 = 4096) stays, so
+     the 4B has non-square attention projections.
+   - `src/hip/*` is unchanged apart from the rename (comment width in
+     `encoder_runtime.hpp`). The kernels were run only at the 8B widths; the
+     4B widths (K 2560 and 9728) are not run yet.
+   - Tests: widths in `config_test`, `probe_test`, `reference_test` and
+     `golden_hip_test`; new cases refuse an 8B-shaped GGUF (hidden 4096, FFN
+     12288) and a 0.6B-shaped one (hidden 1024) naming the mismatched key.
+     `ops_hip_test.cpp` is untouched.
+   - `extension.json`: name, entry, targets, provider `qwen3-embedding-4b`,
+     key `gguf:qwen3_embedding_4b` (the 8B extension owns `gguf:qwen3`, and
+     a module install rejects a shared key, so both can be installed side by
+     side), model ids, option, `models[]` pinned to
+     `Qwen/Qwen3-Embedding-4B-GGUF` @ `f4602530`, version 0.1.0.
+   - `models.lock.json`, `docs/artifacts/model-pins.json`: the 4B GGUF and
+     checkpoint pins.
+   - README and guide: widths, pins and evidence table rewritten; every claim
+     of the 8B extension's own measurements was removed.
+   - `tools/reference/llamacpp_probes.py`, `serve_parity.py`: the model card
+     scores are the 4B card's; revisions in comments are the 4B checkpoint's
+     (`5cf2132a`); `DIM` and row widths are 2560.
+3. Kept as imported, on purpose: `tests/fixtures/reference_texts.json` and
+   `tests/fixtures/tokenizer_golden.json`, and the two tools that write them
+   (`tools/reference/reference_texts.py`, `tools/tokenizer_golden.py`). They
+   name `Qwen/Qwen3-Embedding-8B` @ `1d8ad4ca` as the tokenizer source. The
+   4B checkpoint's `tokenizer.json` has the same SHA-256
+   (`83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d`), so
+   the fixtures are valid unchanged; the second commit's mechanical rename had
+   altered them and the third commit restores the imported bytes (the
+   reference text set is hashed by the reference fixtures).
+4. The built-in `query`/`document` prompts of `src/probe.cpp` equal the 4B
+   checkpoint's `config_sentence_transformers.json` at `5cf2132a`; no change.

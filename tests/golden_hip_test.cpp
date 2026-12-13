@@ -55,7 +55,7 @@ using qwen3_embedding_4b::hip::Activations;
 using qwen3_embedding_4b::hip::EncoderRuntime;
 
 constexpr std::size_t kTexts = 128;
-constexpr std::size_t kDim = 4096;
+constexpr std::size_t kDim = 2560;
 // G3: 0.1.0's own gate (min and mean over the texts run alone).
 constexpr double kG3Min = 0.999, kG3Mean = 0.9995;
 // The target, reported only: 0.1.0's observed minimum (Gufo v0.33.0, against

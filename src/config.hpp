@@ -10,8 +10,8 @@ namespace qwen3_embedding_4b {
 
 /// The one geometry this extension runs: Qwen3-Embedding-4B.
 inline constexpr std::uint32_t kLayers = 36;
-inline constexpr std::uint32_t kHidden = 4096;
-inline constexpr std::uint32_t kFeedForward = 12288;
+inline constexpr std::uint32_t kHidden = 2560;
+inline constexpr std::uint32_t kFeedForward = 9728;
 inline constexpr std::uint32_t kHeads = 32;
 inline constexpr std::uint32_t kKvHeads = 8;
 inline constexpr std::uint32_t kHeadDim = 128;
