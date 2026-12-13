@@ -9,7 +9,7 @@ GPU; running the HIP tests does ([HARDWARE](HARDWARE.md)).
 ```sh
 WORK=/path/to/scratch; WEIGHTS=/path/to/weights; SRC=/path/to/checkout
 E=$WORK/qwen3-embedding-4b            # repo/ build/ modules-gpu/ serve-model/
-GGUF=$WEIGHTS/gufoext-qwen3-embedding-4b-q8-gguf/Qwen3-Embedding-4B-Q8_0.gguf
+GGUF=$WEIGHTS/Qwen3-Embedding-4B-GGUF/Qwen3-Embedding-4B-Q8_0.gguf
 ```
 
 ## 1. What is needed
@@ -102,7 +102,7 @@ would. `gufo diagnose --section extensions --json` then lists the provider
 ```sh
 mkdir -p $E/serve-model
 ln -sfn $GGUF $E/serve-model/
-cp $WEIGHTS/gufoext-qwen3-embedding-4b-bf16/config_sentence_transformers.json $E/serve-model/
+cp $WEIGHTS/Qwen3-Embedding-4B/config_sentence_transformers.json $E/serve-model/
 sha256sum $E/serve-model/config_sentence_transformers.json   # 10667c72...6c961
 ```
 

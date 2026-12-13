@@ -18,7 +18,7 @@ directory of the GPU host):
 WORK=/path/to/scratch; WEIGHTS=/path/to/weights
 E=$WORK/qwen3-embedding-4b                         # one directory per extension
 EXT=$E/repo; B=$E/build                            # staged checkout, in-tree build
-GGUF=$WEIGHTS/gufoext-qwen3-embedding-4b-q8-gguf/Qwen3-Embedding-4B-Q8_0.gguf
+GGUF=$WEIGHTS/Qwen3-Embedding-4B-GGUF/Qwen3-Embedding-4B-Q8_0.gguf
 GPU="--allow-gpu /dev/dri/renderD128"              # the one render node
 ```
 
@@ -98,7 +98,7 @@ error). Without the FP32 file G4 is "not run".
 ### The FP32 reference (CPU kit job, not a GPU job)
 
 `tools/reference/hf_reference.py` on `Qwen/Qwen3-Embedding-4B` @ `5cf2132a`
-(weights directory `gufoext-qwen3-embedding-4b-bf16`) in FP32 on the CPU:
+(weights directory `Qwen3-Embedding-4B`, the BF16 checkpoint) in FP32 on the CPU:
 15 GiB of weights plus attention transients, a 40 GiB job of at most 40
 minutes (`--budget-seconds 1800`, short texts first, 120 short texts are the
 minimum). It needs no GPU, so where the host offers a CPU lane it can run

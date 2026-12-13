@@ -16,7 +16,7 @@ captured are written and the ids of the texts not captured are listed under
 `not_captured` in the JSON.
 
     python3 -I tools/reference/hf_reference.py \
-        --model $WEIGHTS/gufoext-qwen3-embedding-4b-bf16 \
+        --model $WEIGHTS/Qwen3-Embedding-4B \
         --texts tests/fixtures/reference_texts.json --dtype float32 \
         --groups query,document,multilingual,edge,long --budget-seconds 1800 \
         --out ref-fp32
