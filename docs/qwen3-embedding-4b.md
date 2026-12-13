@@ -3,7 +3,7 @@
 Qwen3-Embedding-4B turns text into 2560-dimensional unit vectors for search,
 clustering and classification in 100+ languages and code. This extension
 serves the official Q8_0 GGUF through `gufo serve embedding` and
-`POST /v1/embeddings` on AMD gfx1151 (Strix Halo), Linux only.
+`POST /v1/embeddings` on AMD gfx1151, Linux only.
 
 Status: compiled and CPU-tested against Gufo v0.41.0; the GPU path has not
 been run yet.

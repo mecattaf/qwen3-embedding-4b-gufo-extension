@@ -3,7 +3,7 @@
 A community [Gufo](https://github.com/gufo-org/gufo) extension that serves
 [Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B-GGUF)
 from its official Q8_0 GGUF through `gufo serve embedding` and
-`POST /v1/embeddings` on AMD gfx1151 (Strix Halo), Linux only.
+`POST /v1/embeddings` on AMD gfx1151, Linux only.
 
 Status: 0.1.0 is in development. The tree is imported from the
 `qwen3_embedding_8b` 0.2.0 extension (see `UPSTREAM.md`) with the shape set to
