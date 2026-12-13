@@ -108,6 +108,11 @@ fs::path ResolveModelFile(std::string_view model_root, std::string* error) {
 }
 
 std::string ExplainModel(std::string_view model_root) {
+  return ExplainModel(model_root, kQwen3Embedding4B);
+}
+
+std::string ExplainModel(std::string_view model_root,
+                         const Geometry& geometry) {
   std::string error;
   const fs::path path = ResolveModelFile(model_root, &error);
   if (path.empty()) {
@@ -117,15 +122,16 @@ std::string ExplainModel(std::string_view model_root) {
   if (!reader) {
     return "cannot read GGUF " + path.string() + ": " + error;
   }
-  if (auto problem = CheckConfig(ReadConfig(*reader)); !problem.empty()) {
+  if (auto problem = CheckConfig(ReadConfig(*reader), geometry);
+      !problem.empty()) {
     return problem;
   }
-  return CheckTensors(*reader);
+  return CheckTensors(*reader, geometry);
 }
 
 bool ProbeQwen3Embedding(std::string_view model_root) noexcept {
   try {
-    return ExplainModel(model_root).empty();
+    return ExplainModel(model_root, kQwen3Embedding4B).empty();
   } catch (const std::exception&) {
     return false;
   } catch (...) {
@@ -137,7 +143,8 @@ bool ResolveQwen3Embedding(std::string_view model_root,
                            std::map<std::string, std::string>* prompts,
                            std::string* error) {
   try {
-    if (auto problem = ExplainModel(model_root); !problem.empty()) {
+    if (auto problem = ExplainModel(model_root, kQwen3Embedding4B);
+        !problem.empty()) {
       return Fail(error, std::move(problem));
     }
     if (prompts == nullptr) {

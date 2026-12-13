@@ -1,5 +1,5 @@
-// Shared helpers for the host tests: checks, the GGUF path, fixtures and a
-// small GGUF writer for synthetic probe files.
+// Shared helpers for the host tests: checks, the GGUF paths, fixtures, the
+// 8B geometry (tests only) and a small GGUF writer for synthetic checkpoints.
 #ifndef QWEN3_EMBEDDING_4B_TESTS_SUPPORT_HPP_
 #define QWEN3_EMBEDDING_4B_TESTS_SUPPORT_HPP_
 
@@ -18,6 +18,8 @@
 #include <utility>
 #include <variant>
 #include <vector>
+
+#include "src/config.hpp"
 
 #ifndef QWEN3_EMBEDDING_4B_FIXTURE_DIR
 #define QWEN3_EMBEDDING_4B_FIXTURE_DIR "tests/fixtures"
@@ -39,10 +41,42 @@ inline void Check(bool condition, std::string_view message) {
   }
 }
 
-/// The Library GGUF from QWEN3_EMBEDDING_4B_MODEL, or nullopt when unset or
-/// missing (tests that need it then skip).
-inline std::optional<std::filesystem::path> ModelPath() {
-  const char* value = std::getenv("QWEN3_EMBEDDING_4B_MODEL");
+/// Qwen3-Embedding-8B: the same engine at hidden 4096 and FFN 12288. It lives
+/// only here: the shipped module serves and probes kQwen3Embedding4B alone.
+/// The tests run the 8B through the same code to show its path is unchanged.
+inline constexpr Geometry kQwen3Embedding8B{
+    .layers = 36,
+    .hidden = 4096,
+    .feed_forward = 12288,
+    .heads = 32,
+    .kv_heads = 8,
+    .head_dim = 128,
+    .vocab = 151665,
+};
+
+/// "4b" or "8b" (a test's --geometry value), else nullopt.
+inline std::optional<Geometry> GeometryNamed(std::string_view name) {
+  if (name == "4b") {
+    return kQwen3Embedding4B;
+  }
+  if (name == "8b") {
+    return kQwen3Embedding8B;
+  }
+  return std::nullopt;
+}
+
+/// "4B" or "8B" for the two geometries above, else "custom".
+inline std::string_view GeometryLabel(const Geometry& geometry) {
+  return geometry == kQwen3Embedding4B   ? "4B"
+         : geometry == kQwen3Embedding8B ? "8B"
+                                         : "custom";
+}
+
+/// The regular file named by `variable`, or nullopt when it is unset, empty
+/// or names no regular file.
+inline std::optional<std::filesystem::path> PathFromEnvironment(
+    const char* variable) {
+  const char* value = std::getenv(variable);
   if (value == nullptr || *value == '\0') {
     return std::nullopt;
   }
@@ -52,6 +86,19 @@ inline std::optional<std::filesystem::path> ModelPath() {
     return std::nullopt;
   }
   return path;
+}
+
+/// The Library GGUF from QWEN3_EMBEDDING_4B_MODEL, or nullopt when unset or
+/// missing (tests that need it then skip).
+inline std::optional<std::filesystem::path> ModelPath() {
+  return PathFromEnvironment("QWEN3_EMBEDDING_4B_MODEL");
+}
+
+/// The Qwen3-Embedding-8B Q8_0 GGUF from
+/// QWEN3_EMBEDDING_4B_REGRESSION_8B_MODEL, or nullopt (the 8B regression
+/// checks then skip; they read only its header).
+inline std::optional<std::filesystem::path> Regression8BModelPath() {
+  return PathFromEnvironment("QWEN3_EMBEDDING_4B_REGRESSION_8B_MODEL");
 }
 
 /// True when the test runs as qwen3_embedding_4b.<label>_without_model
@@ -230,6 +277,66 @@ private:
   std::vector<std::pair<std::string, Value>> metadata_;
   std::vector<TensorSpec> tensors_;
 };
+
+/// A writer holding the metadata and tensor table of a Qwen3-Embedding Q8_0
+/// checkpoint of `geometry`, with a placeholder vocabulary of the right size
+/// and all-zero (sparse) tensor data. Every field but the geometry's is the
+/// official GGUFs' (Qwen3-Embedding-4B and -8B share them).
+inline GgufWriter SyntheticCheckpoint(const Geometry& geometry) {
+  constexpr std::uint32_t kF32 = 0, kQ8_0 = 8;
+  const std::uint64_t hidden = geometry.hidden;
+  const std::uint64_t feed_forward = geometry.feed_forward;
+  const std::uint64_t head_dim = geometry.head_dim;
+  const std::uint64_t q_width = geometry.q_width();
+  const std::uint64_t kv_width = geometry.kv_width();
+  GgufWriter writer;
+  writer.Set("general.architecture", std::string("qwen3"));
+  writer.Set("general.alignment", std::uint32_t{32});
+  writer.Set("qwen3.block_count", geometry.layers);
+  writer.Set("qwen3.context_length", std::uint32_t{40960});
+  writer.Set("qwen3.embedding_length", geometry.hidden);
+  writer.Set("qwen3.feed_forward_length", geometry.feed_forward);
+  writer.Set("qwen3.attention.head_count", geometry.heads);
+  writer.Set("qwen3.attention.head_count_kv", geometry.kv_heads);
+  writer.Set("qwen3.attention.key_length", geometry.head_dim);
+  writer.Set("qwen3.attention.value_length", geometry.head_dim);
+  writer.Set("qwen3.rope.freq_base", 1.0e6F);
+  writer.Set("qwen3.attention.layer_norm_rms_epsilon", 1.0e-6F);
+  writer.Set("qwen3.pooling_type", std::uint32_t{3});
+  writer.Set("tokenizer.ggml.model", std::string("gpt2"));
+  writer.Set("tokenizer.ggml.pre", std::string("qwen2"));
+  GgufWriter::StringArray tokens;
+  tokens.values.reserve(geometry.vocab);
+  for (std::uint32_t id = 0; id < geometry.vocab; ++id) {
+    tokens.values.push_back("t" + std::to_string(id));
+  }
+  writer.Set("tokenizer.ggml.tokens", std::move(tokens));
+  writer.Set("tokenizer.ggml.token_type",
+             GgufWriter::Int32Array{std::vector<std::int32_t>(geometry.vocab, 1)});
+  writer.Set("tokenizer.ggml.merges", GgufWriter::StringArray{{"t 1", "t1 2"}});
+  writer.Set("tokenizer.ggml.eos_token_id", std::uint32_t{151643});
+  writer.Set("tokenizer.ggml.padding_token_id", std::uint32_t{151643});
+  writer.Set("tokenizer.ggml.add_eos_token", true);
+  writer.Set("tokenizer.ggml.add_bos_token", false);
+
+  writer.AddTensor({"token_embd.weight", kQ8_0, {hidden, geometry.vocab}});
+  for (std::uint32_t layer = 0; layer < geometry.layers; ++layer) {
+    const std::string p = "blk." + std::to_string(layer) + ".";
+    writer.AddTensor({p + "attn_norm.weight", kF32, {hidden}});
+    writer.AddTensor({p + "attn_q.weight", kQ8_0, {hidden, q_width}});
+    writer.AddTensor({p + "attn_k.weight", kQ8_0, {hidden, kv_width}});
+    writer.AddTensor({p + "attn_v.weight", kQ8_0, {hidden, kv_width}});
+    writer.AddTensor({p + "attn_q_norm.weight", kF32, {head_dim}});
+    writer.AddTensor({p + "attn_k_norm.weight", kF32, {head_dim}});
+    writer.AddTensor({p + "attn_output.weight", kQ8_0, {q_width, hidden}});
+    writer.AddTensor({p + "ffn_norm.weight", kF32, {hidden}});
+    writer.AddTensor({p + "ffn_gate.weight", kQ8_0, {hidden, feed_forward}});
+    writer.AddTensor({p + "ffn_up.weight", kQ8_0, {hidden, feed_forward}});
+    writer.AddTensor({p + "ffn_down.weight", kQ8_0, {feed_forward, hidden}});
+  }
+  writer.AddTensor({"output_norm.weight", kF32, {hidden}});
+  return writer;
+}
 
 }  // namespace qwen3_embedding_4b::testing
 

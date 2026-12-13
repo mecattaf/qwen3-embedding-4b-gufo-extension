@@ -3,9 +3,14 @@
 // or as the only .gguf of a model directory; an empty directory, a directory
 // with two GGUFs, another extension, a language-model head, a missing
 // pooling key, other geometry and a wrong tensor type are refused, each with
-// the reason. The resolver returns the official prompts, or a model
-// directory's own config_sentence_transformers.json. With
-// QWEN3_EMBEDDING_4B_MODEL set, the real file is accepted too.
+// the reason. ExplainModel with an explicit geometry accepts each synthetic
+// checkpoint (4B, 8B) under its own geometry and refuses it under the other;
+// the shipped probe, which always checks the 4B geometry, refuses the 8B.
+// The resolver returns the official prompts, or a model directory's own
+// config_sentence_transformers.json. With QWEN3_EMBEDDING_4B_MODEL set, the
+// real file is accepted too; with QWEN3_EMBEDDING_4B_REGRESSION_8B_MODEL
+// set, the real 8B GGUF is accepted under the 8B geometry and refused by the
+// shipped probe (header only; skipped when unset).
 
 #include <cstdint>
 #include <filesystem>
@@ -21,68 +26,27 @@
 
 namespace {
 
+using qwen3_embedding_4b::Geometry;
+using qwen3_embedding_4b::kQwen3Embedding4B;
 using qwen3_embedding_4b::testing::Check;
-using qwen3_embedding_4b::testing::GgufWriter;
+using qwen3_embedding_4b::testing::kQwen3Embedding8B;
+using qwen3_embedding_4b::testing::SyntheticCheckpoint;
 
 constexpr std::uint32_t kF32 = 0;
 constexpr std::uint32_t kF16 = 1;
 constexpr std::uint32_t kQ8_0 = 8;
 
-/// A writer holding the metadata and tensor table of a Qwen3-Embedding Q8_0
-/// with a placeholder vocabulary of the right size. The defaults are
-/// Qwen3-Embedding-4B; the other sizes share every field but the widths (the
-/// Q width, heads x 128, is 4096 for the 4B and 8B, 2048 for the 0.6B).
-GgufWriter Qwen3Embedding4B(std::uint32_t hidden = 2560,
-                            std::uint32_t feed_forward = 9728,
-                            std::uint32_t q_width = 4096) {
-  GgufWriter writer;
-  writer.Set("general.architecture", std::string("qwen3"));
-  writer.Set("general.alignment", std::uint32_t{32});
-  writer.Set("qwen3.block_count", std::uint32_t{36});
-  writer.Set("qwen3.context_length", std::uint32_t{40960});
-  writer.Set("qwen3.embedding_length", hidden);
-  writer.Set("qwen3.feed_forward_length", feed_forward);
-  writer.Set("qwen3.attention.head_count", std::uint32_t{32});
-  writer.Set("qwen3.attention.head_count_kv", std::uint32_t{8});
-  writer.Set("qwen3.attention.key_length", std::uint32_t{128});
-  writer.Set("qwen3.attention.value_length", std::uint32_t{128});
-  writer.Set("qwen3.rope.freq_base", 1.0e6F);
-  writer.Set("qwen3.attention.layer_norm_rms_epsilon", 1.0e-6F);
-  writer.Set("qwen3.pooling_type", std::uint32_t{3});
-  writer.Set("tokenizer.ggml.model", std::string("gpt2"));
-  writer.Set("tokenizer.ggml.pre", std::string("qwen2"));
-  GgufWriter::StringArray tokens;
-  tokens.values.reserve(151665);
-  for (std::uint32_t id = 0; id < 151665; ++id) {
-    tokens.values.push_back("t" + std::to_string(id));
-  }
-  writer.Set("tokenizer.ggml.tokens", std::move(tokens));
-  writer.Set("tokenizer.ggml.token_type",
-             GgufWriter::Int32Array{std::vector<std::int32_t>(151665, 1)});
-  writer.Set("tokenizer.ggml.merges", GgufWriter::StringArray{{"t 1", "t1 2"}});
-  writer.Set("tokenizer.ggml.eos_token_id", std::uint32_t{151643});
-  writer.Set("tokenizer.ggml.padding_token_id", std::uint32_t{151643});
-  writer.Set("tokenizer.ggml.add_eos_token", true);
-  writer.Set("tokenizer.ggml.add_bos_token", false);
-
-  writer.AddTensor({"token_embd.weight", kQ8_0, {hidden, 151665}});
-  for (int layer = 0; layer < 36; ++layer) {
-    const std::string p = "blk." + std::to_string(layer) + ".";
-    writer.AddTensor({p + "attn_norm.weight", kF32, {hidden}});
-    writer.AddTensor({p + "attn_q.weight", kQ8_0, {hidden, q_width}});
-    writer.AddTensor({p + "attn_k.weight", kQ8_0, {hidden, 1024}});
-    writer.AddTensor({p + "attn_v.weight", kQ8_0, {hidden, 1024}});
-    writer.AddTensor({p + "attn_q_norm.weight", kF32, {128}});
-    writer.AddTensor({p + "attn_k_norm.weight", kF32, {128}});
-    writer.AddTensor({p + "attn_output.weight", kQ8_0, {q_width, hidden}});
-    writer.AddTensor({p + "ffn_norm.weight", kF32, {hidden}});
-    writer.AddTensor({p + "ffn_gate.weight", kQ8_0, {hidden, feed_forward}});
-    writer.AddTensor({p + "ffn_up.weight", kQ8_0, {hidden, feed_forward}});
-    writer.AddTensor({p + "ffn_down.weight", kQ8_0, {feed_forward, hidden}});
-  }
-  writer.AddTensor({"output_norm.weight", kF32, {hidden}});
-  return writer;
-}
+/// Qwen3-Embedding-0.6B's widths (hidden 1024, FFN 3072, 16 heads: Q width
+/// 2048) on the 4B's 36 layers, so the width is the first mismatch.
+constexpr Geometry kSmallWidths{
+    .layers = 36,
+    .hidden = 1024,
+    .feed_forward = 3072,
+    .heads = 16,
+    .kv_heads = 8,
+    .head_dim = 128,
+    .vocab = 151665,
+};
 
 void ExpectAccepted(const std::filesystem::path& path) {
   const std::string problem = qwen3_embedding_4b::ExplainModel(path.string());
@@ -102,6 +66,25 @@ void ExpectRefused(const std::filesystem::path& path, std::string_view mention) 
         path.string() + " probed true");
   std::cout << "probe_test: refused " << path.filename() << ": " << problem
             << '\n';
+}
+
+/// ExplainModel accepts `path` under `own` and refuses it under `other`,
+/// naming `mention`.
+void ExpectOnlyUnder(const std::filesystem::path& path, const Geometry& own,
+                     const Geometry& other, std::string_view mention) {
+  const std::string accepted = qwen3_embedding_4b::ExplainModel(path.string(), own);
+  Check(accepted.empty(), path.string() + " refused under its own geometry (" +
+                              std::string(qwen3_embedding_4b::testing::GeometryLabel(own)) +
+                              "): " + accepted);
+  const std::string refused = qwen3_embedding_4b::ExplainModel(path.string(), other);
+  Check(refused.find(mention) != std::string::npos,
+        path.string() + " under the other geometry: '" + refused +
+            "', expected a mention of " + std::string(mention));
+  std::cout << "probe_test: " << path.filename() << " accepted under the "
+            << qwen3_embedding_4b::testing::GeometryLabel(own)
+            << " geometry, refused under the "
+            << qwen3_embedding_4b::testing::GeometryLabel(other) << ": "
+            << refused << '\n';
 }
 
 using Prompts = std::map<std::string, std::string>;
@@ -188,7 +171,7 @@ void Synthetic(const std::filesystem::path& dir) {
   ExpectRefused(dir / "absent.gguf", "not a .gguf file");
 
   const auto good = dir / "good.gguf";
-  Qwen3Embedding4B().Write(good);
+  SyntheticCheckpoint(kQwen3Embedding4B).Write(good);
   ExpectAccepted(good);
   ExpectPrompts(good, OfficialPrompts());
 
@@ -199,66 +182,73 @@ void Synthetic(const std::filesystem::path& dir) {
   Directories(dir, good);
 
   {
-    auto writer = Qwen3Embedding4B();
+    auto writer = SyntheticCheckpoint(kQwen3Embedding4B);
     writer.AddTensor({"output.weight", kQ8_0, {2560, 151665}});
     writer.Write(dir / "lm_head.gguf");
     ExpectRefused(dir / "lm_head.gguf", "output.weight is present");
   }
   {
-    auto writer = Qwen3Embedding4B();
+    auto writer = SyntheticCheckpoint(kQwen3Embedding4B);
     writer.Erase("qwen3.pooling_type");
     writer.Write(dir / "no_pooling.gguf");
     ExpectRefused(dir / "no_pooling.gguf", "qwen3.pooling_type is missing");
   }
   {
-    auto writer = Qwen3Embedding4B();
+    auto writer = SyntheticCheckpoint(kQwen3Embedding4B);
     writer.Set("qwen3.pooling_type", std::uint32_t{1});
     writer.Write(dir / "mean_pooling.gguf");
     ExpectRefused(dir / "mean_pooling.gguf", "qwen3.pooling_type is 1");
   }
   {
-    auto writer = Qwen3Embedding4B();
+    auto writer = SyntheticCheckpoint(kQwen3Embedding4B);
     writer.Set("general.architecture", std::string("llama"));
     writer.Write(dir / "llama.gguf");
     ExpectRefused(dir / "llama.gguf", "general.architecture");
   }
   {
-    auto writer = Qwen3Embedding4B();
+    auto writer = SyntheticCheckpoint(kQwen3Embedding4B);
     writer.Set("qwen3.block_count", std::uint32_t{28});
     writer.Write(dir / "small.gguf");
     ExpectRefused(dir / "small.gguf", "qwen3.block_count is 28");
   }
   {
     // Qwen3-Embedding-8B: same tensors and types, wider hidden and FFN.
-    auto writer = Qwen3Embedding4B(4096, 12288, 4096);
+    auto writer = SyntheticCheckpoint(kQwen3Embedding8B);
     writer.Write(dir / "embedding_8b.gguf");
     ExpectRefused(dir / "embedding_8b.gguf",
                   "qwen3.embedding_length is 4096, expected 2560");
+    // The same engine checks pass it under its own geometry, and refuse the
+    // 4B file under the 8B geometry.
+    ExpectOnlyUnder(dir / "embedding_8b.gguf", kQwen3Embedding8B,
+                    kQwen3Embedding4B,
+                    "qwen3.embedding_length is 4096, expected 2560");
+    ExpectOnlyUnder(good, kQwen3Embedding4B, kQwen3Embedding8B,
+                    "qwen3.embedding_length is 2560, expected 4096");
   }
   {
     // Qwen3-Embedding-0.6B: hidden 1024, 28 layers in the real file; the
     // width is refused first, whatever else differs.
-    auto writer = Qwen3Embedding4B(1024, 3072, 2048);
+    auto writer = SyntheticCheckpoint(kSmallWidths);
     writer.Write(dir / "embedding_06b.gguf");
     ExpectRefused(dir / "embedding_06b.gguf",
                   "qwen3.embedding_length is 1024, expected 2560");
   }
   {
     // Right config scalars, tensors of the 8B: the tensor table names it.
-    auto writer = Qwen3Embedding4B(4096, 12288, 4096);
+    auto writer = SyntheticCheckpoint(kQwen3Embedding8B);
     writer.Set("qwen3.embedding_length", std::uint32_t{2560});
     writer.Set("qwen3.feed_forward_length", std::uint32_t{9728});
     writer.Write(dir / "8b_tensors.gguf");
     ExpectRefused(dir / "8b_tensors.gguf", "token_embd.weight");
   }
   {
-    auto writer = Qwen3Embedding4B();
+    auto writer = SyntheticCheckpoint(kQwen3Embedding4B);
     Check(writer.SetTensorType("blk.0.attn_q.weight", kF16), "no attn_q");
     writer.Write(dir / "f16_matrix.gguf");
     ExpectRefused(dir / "f16_matrix.gguf", "blk.0.attn_q.weight (F16");
   }
   {
-    auto writer = Qwen3Embedding4B();
+    auto writer = SyntheticCheckpoint(kQwen3Embedding4B);
     writer.AddTensor({"rope_freqs.weight", kF32, {64}});
     writer.Write(dir / "extra_tensor.gguf");
     ExpectRefused(dir / "extra_tensor.gguf", "399 tensors");
@@ -287,6 +277,18 @@ int main(int argc, char** argv) {
     return 0;
   }
 
+  if (const auto regression =
+          qwen3_embedding_4b::testing::Regression8BModelPath()) {
+    ExpectOnlyUnder(*regression, kQwen3Embedding8B, kQwen3Embedding4B,
+                    "qwen3.embedding_length is 4096, expected 2560");
+    ExpectRefused(*regression, "qwen3.embedding_length is 4096, expected 2560");
+    std::cout << "probe_test: real 8B GGUF accepted under the 8B geometry, "
+                 "refused by the shipped probe: "
+              << *regression << '\n';
+  } else {
+    std::cout << "probe_test: QWEN3_EMBEDDING_4B_REGRESSION_8B_MODEL unset; "
+                 "8B regression skipped\n";
+  }
   const auto model = qwen3_embedding_4b::testing::ModelPath();
   if (!model.has_value()) {
     std::cout << "probe_test: QWEN3_EMBEDDING_4B_MODEL unset; real GGUF check "

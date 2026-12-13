@@ -24,6 +24,7 @@
 #include "../config.hpp"
 #include "../weights.hpp"
 #include "ops.hpp"
+#include "plan.hpp"
 
 // Throws std::runtime_error naming the call, file and line when a HIP call
 // fails. Local copy of Gufo's HIP_CHECK (v0.41.0 06aea4c2,
@@ -209,20 +210,21 @@ void EncoderRuntime::Impl::Upload(const std::string& model_path) {
   if (!reader) {
     throw std::runtime_error("cannot read " + model_path + ": " + error);
   }
+  const Geometry& geometry = options.geometry;
   const Config config = ReadConfig(*reader);
-  if (auto problem = CheckConfig(config); !problem.empty()) {
+  if (auto problem = CheckConfig(config, geometry); !problem.empty()) {
     throw std::runtime_error(problem);
   }
   eps = *config.rms_eps;
   rope_theta = *config.rope_freq_base;
-  auto bound = Weights::Bind(*reader, &error);
+  auto bound = Weights::Bind(*reader, geometry, &error);
   if (!bound) {
     throw std::runtime_error(error);
   }
   report.open_seconds = Seconds(opened);
 
   const auto uploaded = Clock::now();
-  weight_buffers.reserve(2 + kLayers * 11);
+  weight_buffers.reserve(geometry.tensor_count());
   const auto upload = [&](Tensor& tensor) {
     DeviceBuffer buffer = Alloc(tensor.bytes);
     QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpy(buffer.get(), tensor.data, tensor.bytes,
@@ -248,45 +250,44 @@ void EncoderRuntime::Impl::Upload(const std::string& model_path) {
 }
 
 void EncoderRuntime::Impl::Allocate() {
-  const std::size_t rows = options.max_batch_tokens;
-  const std::size_t hidden_width = kHidden;
-  const std::size_t q_width = std::size_t(kHeads) * kHeadDim;
-  const std::size_t kv_width = std::size_t(kKvHeads) * kHeadDim;
-  const std::size_t f32 = sizeof(float);
+  const Geometry& geometry = options.geometry;
+  const ScratchPlan plan = PlanScratch(geometry, options.max_batch_tokens);
   const auto scratch = [&](std::size_t bytes) {
     report.scratch_bytes += bytes;
     return Alloc(bytes);
   };
-  ids = scratch(rows * sizeof(std::uint32_t));
-  positions = scratch(rows * sizeof(std::uint32_t));
-  last_rows = scratch(rows * sizeof(std::uint32_t));
-  styles = scratch(rows);
-  state = scratch(rows * hidden_width * f32);
-  normed = scratch(rows * hidden_width * f32);
-  q = scratch(rows * q_width * f32);
-  k = scratch(rows * kv_width * f32);
-  v = scratch(rows * kv_width * f32);
-  ctx = scratch(rows * q_width * f32);
-  attn_out = scratch(rows * hidden_width * f32);
-  ffn_out = scratch(rows * hidden_width * f32);
-  k16 = scratch(rows * kv_width * sizeof(gpu::Half));
-  v16 = scratch(rows * kv_width * sizeof(gpu::Half));
-  hidden = scratch(rows * kFeedForward * f32);
-  up_scratch = scratch(rows * kFeedForward * f32);
-  // The widest input a projection may split is the FFN down input.
-  quantized = scratch(gpu::DenseWorkspaceBytes(rows, kFeedForward));
-  row_max = scratch(rows * sizeof(unsigned));
-  partial = scratch(gpu::SplitPartialBytes());
-  tickets = scratch(gpu::kMaxSplitUnits * sizeof(unsigned));
-  report.attention_scratch_bytes = gpu::AttentionScratchBytes(
-      int(kHeads), int(kHeadDim), int(rows), int(rows));
-  attn_scratch = scratch(report.attention_scratch_bytes);
-  frequencies = scratch(kHeadDim / 2 * f32);
-  pooled = scratch(rows * hidden_width * f32);
-  probe = scratch(sizeof(std::uint32_t));
+  ids = scratch(plan.ids);
+  positions = scratch(plan.positions);
+  last_rows = scratch(plan.last_rows);
+  styles = scratch(plan.styles);
+  state = scratch(plan.state);
+  normed = scratch(plan.normed);
+  q = scratch(plan.q);
+  k = scratch(plan.k);
+  v = scratch(plan.v);
+  ctx = scratch(plan.ctx);
+  attn_out = scratch(plan.attn_out);
+  ffn_out = scratch(plan.ffn_out);
+  k16 = scratch(plan.k16);
+  v16 = scratch(plan.v16);
+  hidden = scratch(plan.hidden);
+  up_scratch = scratch(plan.up_scratch);
+  // The widest input a projection may split (the FFN down input here).
+  quantized = scratch(plan.quantized);
+  row_max = scratch(plan.row_max);
+  partial = scratch(plan.partial);
+  tickets = scratch(plan.tickets);
+  report.attention_scratch_bytes = plan.attention;
+  attn_scratch = scratch(plan.attention);
+  frequencies = scratch(plan.frequencies);
+  pooled = scratch(plan.pooled);
+  probe = scratch(plan.probe);
+  if (report.scratch_bytes != plan.total()) {
+    throw std::logic_error("scratch allocation differs from PlanScratch");
+  }
   QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemsetAsync(tickets.get(), 0, tickets.bytes(), stream));
-  gpu::RopeFrequencies(frequencies.get<float>(), int(kHeadDim), rope_theta,
-                       stream);
+  gpu::RopeFrequencies(frequencies.get<float>(), int(geometry.head_dim),
+                       rope_theta, stream);
   QWEN3_EMBEDDING_4B_HIP_CHECK(hipStreamSynchronize(stream));
 }
 
@@ -321,7 +322,7 @@ void EncoderRuntime::Impl::Run(
     starts.push_back(host_ids.size());
     for (std::size_t p = 0; p < length; ++p) {
       const std::uint32_t id = (*sequence)[p];
-      if (id >= kVocab) {
+      if (id >= options.geometry.vocab) {
         throw std::invalid_argument("token id " + std::to_string(id) +
                                     " is outside the vocabulary");
       }
@@ -355,8 +356,9 @@ void EncoderRuntime::Impl::Run(
                            hipMemcpyHostToDevice, s));
   const std::uint8_t* style = q8 ? styles.get<std::uint8_t>() : nullptr;
 
-  const int H = int(kHidden), heads = int(kHeads), kv_heads = int(kKvHeads),
-            D = int(kHeadDim);
+  const Geometry& geometry = options.geometry;
+  const int H = int(geometry.hidden), heads = int(geometry.heads),
+            kv_heads = int(geometry.kv_heads), D = int(geometry.head_dim);
   const std::size_t q_stride = std::size_t(heads) * D,
                     kv_stride = std::size_t(kv_heads) * D;
   float* x = state.get<float>();
@@ -416,7 +418,8 @@ void EncoderRuntime::Impl::Run(
   gpu::GatherRows(z, last_rows.get<std::uint32_t>(), pooled.get<float>(),
                   int(count), H, s);
   QWEN3_EMBEDDING_4B_HIP_CHECK(hipGetLastError());
-  host_pooled.resize(count * kHidden);
+  const std::size_t width = geometry.hidden;
+  host_pooled.resize(count * width);
   QWEN3_EMBEDDING_4B_HIP_CHECK(hipMemcpyAsync(host_pooled.data(), pooled.get(),
                            host_pooled.size() * sizeof(float),
                            hipMemcpyDeviceToHost, s));
@@ -425,15 +428,15 @@ void EncoderRuntime::Impl::Run(
   // double, one float factor.
   embeddings->reserve(count);
   for (std::size_t j = 0; j < count; ++j) {
-    const float* row = host_pooled.data() + j * kHidden;
+    const float* row = host_pooled.data() + j * width;
     double sum = 0.0;
-    for (std::size_t i = 0; i < kHidden; ++i) {
+    for (std::size_t i = 0; i < width; ++i) {
       sum += row[i] * row[i];
     }
     sum = std::sqrt(sum);
     const float norm = sum > 0.0 ? static_cast<float>(1.0 / sum) : 0.0F;
-    std::vector<float> out(kHidden);
-    for (std::size_t i = 0; i < kHidden; ++i) {
+    std::vector<float> out(width);
+    for (std::size_t i = 0; i < width; ++i) {
       out[i] = row[i] * norm;
     }
     embeddings->push_back(std::move(out));
@@ -490,6 +493,10 @@ std::unique_ptr<EncoderRuntime> EncoderRuntime::Create(
         options.llama_ubatch == 0) {
       throw std::invalid_argument(
           "max_batch_tokens must hold one 8192-token sequence");
+    }
+    if (auto problem = gpu::CheckKernelGeometry(options.geometry);
+        !problem.empty()) {
+      throw std::invalid_argument("unsupported geometry: " + problem);
     }
     QWEN3_EMBEDDING_4B_HIP_CHECK(hipStreamCreateWithFlags(&impl->stream, hipStreamNonBlocking));
     impl->Upload(model_path);

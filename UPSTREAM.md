@@ -63,3 +63,37 @@ qwen3_embedding_8b sources at 400a6d1"), without:
    reference text set is hashed by the reference fixtures).
 4. The built-in `query`/`document` prompts of `src/probe.cpp` equal the 4B
    checkpoint's `config_sentence_transformers.json` at `5cf2132a`; no change.
+5. Run-time geometry (branch `engine`). The shape is one value, not
+   compile-time constants; the kernels are unchanged. `docs/ENGINE.md` holds
+   the kernel-by-kernel audit at the 4B and 8B widths.
+   - `src/config.hpp`: `Geometry` (layers, hidden, feed_forward, heads,
+     kv_heads, head_dim, vocab) replaces `kLayers`, `kHidden`,
+     `kFeedForward`, `kHeads`, `kKvHeads`, `kHeadDim` and `kVocab`. The one
+     shipped instance is `kQwen3Embedding4B`. `CheckConfig`, `CheckTensors`
+     and `Weights::Bind` take a geometry; `WeightBytes(geometry)` is new.
+   - `src/hip/encoder_runtime.*`: `EncoderOptions::geometry` (default the
+     4B) drives the load checks, allocation, forward pass, pooling and L2
+     normalisation. `Create` refuses a geometry outside the kernels' bounds
+     (`gpu::CheckKernelGeometry`) before loading, instead of failing in the
+     first layer. `Allocate` takes every size from `hip::PlanScratch` and
+     checks that it allocated exactly that.
+   - `src/hip/plan.hpp` (new, host-only): `kMaxSplitParts`,
+     `kMaxSplitUnits`, `kDecodeKeys`, `kMaxDecodeSplits`, `kMinPromptSpan`,
+     `kMaxPromptSplits`, `kNormItems`, `SplitActivationBytes`,
+     `DenseWorkspaceBytes`, `SplitPartialBytes`, `PromptSplits` and
+     `AttentionScratchBytes` moved here unchanged from `ops.hip`, `ops.hpp`
+     and `q8_prefill.hpp` (LFM3 extension 23efc07), so CPU tests compute the
+     sizes the runtime allocates.
+   - General change: the split-input workspace is sized for the widest
+     projection input, max(hidden, heads x head_dim, feed_forward), instead
+     of the FFN width alone. Same bytes for the 4B and the 8B (the FFN width
+     is the widest in both); correct for a geometry whose Q width is wider.
+   - `src/probe.cpp`, `src/provider.cpp`: always the 4B geometry; the probe
+     refuses the 8B. `ExplainModel(model_root, geometry)` is new (tests).
+   - Tests: the 8B geometry lives in `tests/support.hpp`. `config_test` and
+     `probe_test` check both synthetic checkpoints under their own geometry
+     and the other, the memory plan (the 8B's equals the 8B extension's
+     measured load log) and, with `QWEN3_EMBEDDING_4B_REGRESSION_8B_MODEL`,
+     the real 8B GGUF's header. `ops_hip_test` keeps every 8B check and adds
+     the 4B widths and partial row tiles. `golden_hip_test` takes
+     `--geometry 4b|8b`, `--fixtures DIR` and `--model PATH`.

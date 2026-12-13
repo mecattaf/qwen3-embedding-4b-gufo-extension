@@ -835,7 +835,7 @@ __device__ float RowSquares(float sum, float* scratch) {
   __syncthreads();
   return sum;
 }
-constexpr int kNormItems = 16;
+// kNormItems: plan.hpp.
 // One block per row: x += post_norm(branch), then z = norm(x) as FP32 rows
 // or as split prompt activations. A null branch only normalizes x; a null
 // norm weight only updates x. Each step keeps the separate kernels' rounding.
@@ -1262,7 +1262,8 @@ __launch_bounds__(256) __global__
 // every loaded key and value row. Q, scores and P*V stay FP32. With several
 // spans, each block stores its maximum, denominator and unnormalized output
 // for DecodeCombine.
-constexpr int kDecodeKeys = 64, kMaxGroup = 8, kMaxDecodeSplits = 128;
+// kDecodeKeys and kMaxDecodeSplits: plan.hpp.
+constexpr int kMaxGroup = 8;
 template<int D>
 __launch_bounds__(256) __global__
     void DecodeAttn(const float* __restrict__ q, const Half* __restrict__ k,
@@ -1643,13 +1644,7 @@ void Embed(const Tensor& w, const std::uint32_t* tokens, float* out, int n,
   Embedding<<<(std::size_t(n) * w.cols + 255) / 256, 256, 0, s>>>(w, tokens,
                                                                   out, n);
 }
-std::size_t DenseWorkspaceBytes(std::size_t rows, std::size_t K) {
-  return SplitActivationBytes(rows, K);
-}
-// The widest tile keeps 64 accumulators in each of 256 threads.
-std::size_t SplitPartialBytes() {
-  return std::size_t(kMaxSplitUnits) * 256 * 64 * sizeof(float);
-}
+// DenseWorkspaceBytes and SplitPartialBytes: plan.hpp.
 namespace {
 bool SplitPrompt(const Tensor& w, int n, DenseWorkspace workspace) {
   return n >= 32 && w.type == core::GgmlType::kQ8_0 && workspace.quantized;
@@ -1873,20 +1868,7 @@ void Rope(float* x, const float* frequencies, const float* f, int n, int h,
   Rotary<<<(n * h + rows * kRopeRows - 1) / (rows * kRopeRows), threads, 0,
            s>>>(x, frequencies, f, n, h, d, p);
 }
-constexpr int kMinPromptSpan = 2048, kMaxPromptSplits = 8;
-int PromptSplits(int keys, int& span) {
-  span = std::max(kMinPromptSpan,
-                  (keys + kMaxPromptSplits - 1) / kMaxPromptSplits);
-  return (keys + span - 1) / span;
-}
-std::size_t AttentionScratchBytes(int heads, int dim, int context, int rows) {
-  int span;
-  const int prompt = PromptSplits(context, span);
-  const std::size_t decode =
-      std::min((context + kDecodeKeys - 1) / kDecodeKeys, kMaxDecodeSplits);
-  return std::max(decode, std::size_t(prompt > 1 ? prompt * rows : 0)) * heads *
-         (dim + 2) * sizeof(float);
-}
+// PromptSplits and AttentionScratchBytes: plan.hpp.
 void Attention(const float* q, const Half* k, const Half* v, const float* g,
                const Half* ck, const Half* cv, float* out, int n, int h, int kh,
                int d, int p, int cap, int win, hipStream_t s, float* scratch) {

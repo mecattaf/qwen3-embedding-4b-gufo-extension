@@ -125,7 +125,10 @@ private:
 std::unique_ptr<gufo::ext::EmbeddingRunner> CreateRunner(
     const std::string& model_root, hip::EncoderOptions options,
     std::string* error) {
-  const std::string problem = ExplainModel(model_root);
+  // The shipped module serves Qwen3-Embedding-4B only: the probe, the load
+  // checks and the forward pass all take this one geometry.
+  options.geometry = kQwen3Embedding4B;
+  const std::string problem = ExplainModel(model_root, options.geometry);
   if (!problem.empty()) {
     if (error != nullptr) {
       *error = "qwen3-embedding-4b cannot serve " + model_root + ": " + problem;

@@ -68,7 +68,7 @@ Config ReadConfig(const gufo::core::GgufReader& reader) {
   return config;
 }
 
-std::string CheckConfig(const Config& config) {
+std::string CheckConfig(const Config& config, const Geometry& geometry) {
   if (config.architecture != "qwen3") {
     return "general.architecture is '" + config.architecture +
            "', expected 'qwen3'";
@@ -94,16 +94,18 @@ std::string CheckConfig(const Config& config) {
     std::string_view key;
     std::optional<std::uint32_t> value;
     std::uint32_t expected;
-  } geometry[] = {
-      {"qwen3.block_count", config.block_count, kLayers},
-      {"qwen3.embedding_length", config.embedding_length, kHidden},
-      {"qwen3.feed_forward_length", config.feed_forward_length, kFeedForward},
-      {"qwen3.attention.head_count", config.head_count, kHeads},
-      {"qwen3.attention.head_count_kv", config.head_count_kv, kKvHeads},
-      {"qwen3.attention.key_length", config.key_length, kHeadDim},
-      {"qwen3.attention.value_length", config.value_length, kHeadDim},
+  } widths[] = {
+      {"qwen3.block_count", config.block_count, geometry.layers},
+      {"qwen3.embedding_length", config.embedding_length, geometry.hidden},
+      {"qwen3.feed_forward_length", config.feed_forward_length,
+       geometry.feed_forward},
+      {"qwen3.attention.head_count", config.head_count, geometry.heads},
+      {"qwen3.attention.head_count_kv", config.head_count_kv,
+       geometry.kv_heads},
+      {"qwen3.attention.key_length", config.key_length, geometry.head_dim},
+      {"qwen3.attention.value_length", config.value_length, geometry.head_dim},
   };
-  for (const auto& field : geometry) {
+  for (const auto& field : widths) {
     if (field.value != field.expected) {
       return Mismatch(field.key, field.value, field.expected);
     }
@@ -122,14 +124,14 @@ std::string CheckConfig(const Config& config) {
       std::fabs(*config.rms_eps - 1.0e-6F) > 1.0e-9F) {
     return "qwen3.attention.layer_norm_rms_epsilon is not 1e-6";
   }
-  if (config.vocab_size != kVocab) {
+  if (config.vocab_size != geometry.vocab) {
     return "tokenizer.ggml.tokens has " + std::to_string(config.vocab_size) +
-           " entries, expected " + std::to_string(kVocab);
+           " entries, expected " + std::to_string(geometry.vocab);
   }
   if (config.merges == 0) {
     return "tokenizer.ggml.merges is missing";
   }
-  if (!config.eos_token_id.has_value() || *config.eos_token_id >= kVocab) {
+  if (!config.eos_token_id.has_value() || *config.eos_token_id >= geometry.vocab) {
     return "tokenizer.ggml.eos_token_id is missing or out of range";
   }
   return {};

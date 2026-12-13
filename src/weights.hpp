@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "config.hpp"
+
 namespace qwen3_embedding_4b {
 
 namespace core = gufo::core;
@@ -31,16 +33,24 @@ struct Weights {
   Tensor token_embd, output_norm;
   std::vector<LayerWeights> layers;
 
-  /// Views into the reader's mapping. Fails, with `error`, when any tensor
-  /// CheckTensors would refuse is met.
+  /// Views into the reader's mapping, one LayerWeights per geometry layer.
+  /// Fails, with `error`, when CheckTensors(reader, geometry) would refuse
+  /// the file.
   static std::optional<Weights> Bind(const core::GgufReader& reader,
+                                     const Geometry& geometry,
                                      std::string* error = nullptr);
 };
 
-/// Empty when the file holds exactly the 398 tensors of Qwen3-Embedding-4B
-/// with Q8_0 matrices, F32 norms and no `output.weight`, else the first
-/// problem, in words.
-[[nodiscard]] std::string CheckTensors(const core::GgufReader& reader);
+/// Empty when the file holds exactly the tensors of a Qwen3-Embedding
+/// checkpoint of `geometry` (geometry.tensor_count(): 398 for 36 layers) with
+/// Q8_0 matrices, F32 norms and no `output.weight`, else the first problem,
+/// in words.
+[[nodiscard]] std::string CheckTensors(const core::GgufReader& reader,
+                                       const Geometry& geometry);
+
+/// Bytes of every tensor CheckTensors accepts for `geometry` (Q8_0: 34 bytes
+/// per 32 values, F32: 4 bytes per value): what the encoder uploads.
+[[nodiscard]] std::size_t WeightBytes(const Geometry& geometry);
 
 }  // namespace qwen3_embedding_4b
 

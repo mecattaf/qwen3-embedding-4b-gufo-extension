@@ -7,14 +7,15 @@
 
 #include <cstddef>
 #include <cstdint>
+
+#include "plan.hpp"
 namespace qwen3_embedding_4b::gpu {
 // Prompt activations are split into FP16 high parts and FP16 remainders,
 // [token][K] each, after scaling every row by a power of two so its maximum
 // lies in [2^14, 2^15). The pair keeps about 22 significant bits of every
 // element, not only of the row maximum. Row scales follow both planes.
-inline std::size_t SplitActivationBytes(std::size_t tokens, std::size_t K) {
-  return tokens * K * 2 * sizeof(__half) + tokens * sizeof(float);
-}
+// SplitActivationBytes (plan.hpp) counts them.
+static_assert(sizeof(__half) == sizeof(std::uint16_t));
 // With raw, a projection reads FP32 rows and splits them while staging, with
 // the exponent from row_max (the bits of each row's maximum magnitude).
 struct SplitActivations {

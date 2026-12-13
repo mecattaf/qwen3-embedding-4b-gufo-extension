@@ -1,6 +1,7 @@
 #ifndef QWEN3_EMBEDDING_4B_CONFIG_HPP_
 #define QWEN3_EMBEDDING_4B_CONFIG_HPP_
 
+#include <cstddef>
 #include <cstdint>
 #include <gufo/ext/gguf_reader.hpp>
 #include <optional>
@@ -8,14 +9,52 @@
 
 namespace qwen3_embedding_4b {
 
-/// The one geometry this extension runs: Qwen3-Embedding-4B.
-inline constexpr std::uint32_t kLayers = 36;
-inline constexpr std::uint32_t kHidden = 2560;
-inline constexpr std::uint32_t kFeedForward = 9728;
-inline constexpr std::uint32_t kHeads = 32;
-inline constexpr std::uint32_t kKvHeads = 8;
-inline constexpr std::uint32_t kHeadDim = 128;
-inline constexpr std::uint32_t kVocab = 151665;
+/// The shape of a Qwen3-Embedding checkpoint. The engine (config and tensor
+/// checks, weight binding, allocation, the forward pass, pooling and
+/// normalisation) reads every width from one of these, passed at run time.
+struct Geometry {
+  std::uint32_t layers;
+  std::uint32_t hidden;
+  std::uint32_t feed_forward;
+  std::uint32_t heads;
+  std::uint32_t kv_heads;
+  std::uint32_t head_dim;
+  std::uint32_t vocab;
+
+  /// Width of a Q row (and of the attention output): heads x head_dim.
+  [[nodiscard]] constexpr std::uint32_t q_width() const {
+    return heads * head_dim;
+  }
+  /// Width of a K or V row: kv_heads x head_dim.
+  [[nodiscard]] constexpr std::uint32_t kv_width() const {
+    return kv_heads * head_dim;
+  }
+  /// The widest input any projection reads: the FFN down input, the output
+  /// projection's input (q_width) or a hidden row, whichever is widest.
+  [[nodiscard]] constexpr std::uint32_t widest_input() const {
+    std::uint32_t widest = hidden;
+    widest = q_width() > widest ? q_width() : widest;
+    return feed_forward > widest ? feed_forward : widest;
+  }
+  /// token_embd, output_norm and eleven tensors per layer.
+  [[nodiscard]] constexpr std::size_t tensor_count() const {
+    return 2 + std::size_t(layers) * 11;
+  }
+  friend constexpr bool operator==(const Geometry&, const Geometry&) = default;
+};
+
+/// The one geometry this extension ships: Qwen3-Embedding-4B. The provider and
+/// the probe always pass this instance. (Other instances, such as the 8B's,
+/// exist only in the tests, to run the same engine on another checkpoint.)
+inline constexpr Geometry kQwen3Embedding4B{
+    .layers = 36,
+    .hidden = 2560,
+    .feed_forward = 9728,
+    .heads = 32,
+    .kv_heads = 8,
+    .head_dim = 128,
+    .vocab = 151665,
+};
 /// llama.cpp's LLAMA_POOLING_TYPE_LAST.
 inline constexpr std::uint32_t kPoolingLast = 3;
 /// The longest input, in tokens including the appended EOS.
@@ -55,9 +94,10 @@ struct Config {
 /// Reads the config scalars. Never fails: absent keys stay unset.
 [[nodiscard]] Config ReadConfig(const gufo::core::GgufReader& reader);
 
-/// Empty when `config` is exactly Qwen3-Embedding-4B as this extension runs
-/// it, else the first mismatch, in words.
-[[nodiscard]] std::string CheckConfig(const Config& config);
+/// Empty when `config` is exactly a Qwen3-Embedding checkpoint of `geometry`
+/// as this extension runs it, else the first mismatch, in words.
+[[nodiscard]] std::string CheckConfig(const Config& config,
+                                      const Geometry& geometry);
 
 }  // namespace qwen3_embedding_4b
 

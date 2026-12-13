@@ -18,15 +18,29 @@
 // The CPU test qwen3_embedding_4b.reference proves the tokenizer gives those
 // ids, so this test measures the forward pass alone.
 //
-// Arguments (all optional; with none it is the ctest gate):
+// Arguments (all optional; with none it is the ctest gate, the only run
+// CTest registers):
 //   --activations exact,llamacpp-q8   modes to run, one model load (default:
 //                                      the runtime's default)
 //   --groups query,document,...        groups to run (default: all)
 //   --save PATH                        write {id, mode, cosine, embedding}
 //                                      JSON lines
+//   --geometry 4b|8b                   the engine geometry (default 4b, the
+//                                      shipped one); the vectors are its
+//                                      hidden width wide. 8b runs
+//                                      Qwen3-Embedding-8B through the same
+//                                      engine: the regression of the 8B path
+//   --fixtures DIR                     reference_texts.json and the
+//                                      reference_llamacpp_b9925.{json,f32}
+//                                      pair to compare with (default: the
+//                                      compiled-in tests/fixtures, or
+//                                      GUFO_FIXTURE_DIR)
+//   --model PATH                       the Q8_0 GGUF (default:
+//                                      QWEN3_EMBEDDING_4B_MODEL)
 //
-// Needs QWEN3_EMBEDDING_4B_MODEL and a HIP device; exits 77 (skipped)
-// without. Written 2026-12-10; not run yet (GPU phase).
+// Needs a model (--model or QWEN3_EMBEDDING_4B_MODEL) and a HIP device;
+// exits 77 (skipped) without. A --model path that is not a file fails.
+// Written 2026-12-10, geometry flags 2026-12-13; not run yet (GPU phase).
 
 #include <hip/hip_runtime.h>
 
@@ -40,7 +54,9 @@
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <filesystem>
 #include <numeric>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -55,7 +71,6 @@ using qwen3_embedding_4b::hip::Activations;
 using qwen3_embedding_4b::hip::EncoderRuntime;
 
 constexpr std::size_t kTexts = 128;
-constexpr std::size_t kDim = 2560;
 // G3: 0.1.0's own gate (min and mean over the texts run alone).
 constexpr double kG3Min = 0.999, kG3Mean = 0.9995;
 // The target, reported only: 0.1.0's observed minimum (Gufo v0.33.0, against
@@ -137,9 +152,13 @@ int main(int argc, char** argv) {
   std::vector<std::string> modes;
   std::set<std::string> groups;
   std::string save_path;
+  std::string geometry_name = "4b";
+  std::string fixtures_arg;
+  std::string model_arg;
   const auto usage = [] {
     std::cerr << "usage: qwen3_embedding_4b_golden_hip_test [--activations MODE[,MODE]] "
-                 "[--groups GROUP[,GROUP]] [--save PATH]\n";
+                 "[--groups GROUP[,GROUP]] [--save PATH] [--geometry 4b|8b] "
+                 "[--fixtures DIR] [--model PATH]\n";
     return 2;
   };
   for (int i = 1; i < argc; i += 2) {
@@ -156,14 +175,36 @@ int main(int argc, char** argv) {
       groups = std::set<std::string>(list.begin(), list.end());
     } else if (flag == "--save") {
       save_path = value;
+    } else if (flag == "--geometry") {
+      geometry_name = value;
+    } else if (flag == "--fixtures") {
+      fixtures_arg = value;
+    } else if (flag == "--model") {
+      model_arg = value;
     } else {
       std::cerr << "unknown argument " << flag << "\n";
       return usage();
     }
   }
-  const auto model = qwen3_embedding_4b::testing::ModelPath();
+  const auto geometry = qwen3_embedding_4b::testing::GeometryNamed(geometry_name);
+  if (!geometry) {
+    std::cerr << "--geometry must be 4b or 8b, not " << geometry_name << "\n";
+    return usage();
+  }
+  const std::size_t dim = geometry->hidden;
+  std::optional<std::filesystem::path> model;
+  if (!model_arg.empty()) {
+    std::error_code status;
+    if (!std::filesystem::is_regular_file(model_arg, status)) {
+      std::cout << "FAIL golden_hip_test: --model " << model_arg << " is not a file\n";
+      return 1;
+    }
+    model = std::filesystem::path(model_arg);
+  } else {
+    model = qwen3_embedding_4b::testing::ModelPath();
+  }
   if (!model) {
-    std::cout << "golden_hip_test: QWEN3_EMBEDDING_4B_MODEL not set; skipped\n";
+    std::cout << "golden_hip_test: no --model and QWEN3_EMBEDDING_4B_MODEL not set; skipped\n";
     return 77;
   }
   int devices = 0;
@@ -171,7 +212,9 @@ int main(int argc, char** argv) {
     std::cout << "golden_hip_test: no HIP device; skipped\n";
     return 77;
   }
-  const auto dir = qwen3_embedding_4b::testing::FixtureDir();
+  const std::filesystem::path dir = fixtures_arg.empty()
+                                        ? qwen3_embedding_4b::testing::FixtureDir()
+                                        : std::filesystem::path(fixtures_arg);
   const auto texts_json = qwen3_embedding_4b::testing::ReadFile(dir / "reference_texts.json");
   const auto meta_json =
       qwen3_embedding_4b::testing::ReadFile(dir / "reference_llamacpp_b9925.json");
@@ -181,8 +224,10 @@ int main(int argc, char** argv) {
     std::cout << "FAIL golden_hip_test: reference fixtures missing under " << dir << "\n";
     return 1;
   }
-  if (blob->size() != kTexts * kDim * sizeof(float)) {
-    std::cout << "FAIL golden_hip_test: vector file has " << blob->size() << " bytes\n";
+  if (blob->size() != kTexts * dim * sizeof(float)) {
+    std::cout << "FAIL golden_hip_test: vector file has " << blob->size()
+              << " bytes, expected " << kTexts << " x " << dim
+              << " floats (geometry " << geometry_name << ")\n";
     return 1;
   }
   const gufo::json::Value texts_root = gufo::json::parse(*texts_json);
@@ -206,18 +251,23 @@ int main(int argc, char** argv) {
     for (const auto& id : meta_items[index].find("ids")->items()) {
       entry.ids.push_back(static_cast<std::uint32_t>(id.as_size()));
     }
-    entry.reference.resize(kDim);
-    for (std::size_t i = 0; i < kDim; ++i) {
-      entry.reference[i] = LittleEndianFloat(blob->data() + (index * kDim + i) * 4);
+    entry.reference.resize(dim);
+    for (std::size_t i = 0; i < dim; ++i) {
+      entry.reference[i] = LittleEndianFloat(blob->data() + (index * dim + i) * 4);
     }
     texts.push_back(std::move(entry));
   }
   std::cout << "golden_hip_test: " << texts.size() << " reference texts (llama.cpp b9925, CPU) from "
-            << dir << "\n";
+            << dir << "\n"
+            << "golden_hip_test: geometry " << qwen3_embedding_4b::testing::GeometryLabel(*geometry)
+            << " (hidden " << geometry->hidden << ", FFN " << geometry->feed_forward << ", "
+            << geometry->layers << " layers), model " << *model << "\n";
 
   std::string error;
   const auto loaded = std::chrono::steady_clock::now();
-  auto encoder = EncoderRuntime::Create(model->string(), &error);
+  qwen3_embedding_4b::hip::EncoderOptions options;
+  options.geometry = *geometry;
+  auto encoder = EncoderRuntime::Create(model->string(), &error, options);
   if (!encoder) {
     std::cout << "FAIL golden_hip_test: " << error << "\n";
     return 1;

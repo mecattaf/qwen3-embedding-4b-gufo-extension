@@ -9,6 +9,8 @@
 #include <string_view>
 #include <vector>
 
+#include "../config.hpp"
+
 namespace qwen3_embedding_4b::hip {
 
 /// How activations enter the Q8_0 matmuls.
@@ -30,6 +32,11 @@ enum class Activations {
 bool ParseActivations(std::string_view text, Activations* activations);
 
 struct EncoderOptions {
+  /// The checkpoint's shape. Every width of the load checks, the allocation,
+  /// the forward pass, the pooling and the normalisation comes from here. The
+  /// shipped provider always passes kQwen3Embedding4B; tests may pass another
+  /// geometry to run the same engine on another Qwen3-Embedding checkpoint.
+  Geometry geometry{kQwen3Embedding4B};
   /// Tokens per device batch (one sequence is at most 8192 tokens).
   std::size_t max_batch_tokens{8192};
   /// kExact is the default: it passed 0.1.0's parity gates on Gufo v0.33.0
@@ -54,15 +61,17 @@ struct LoadReport {
   bool managed_fallback{false};
 };
 
-/// The Qwen3-Embedding-4B forward pass on one HIP device: Q8_0 weights
-/// resident as stored, causal attention per sequence, last-token pooling,
-/// L2-normalized 2560-wide FP32 embeddings.
+/// The Qwen3-Embedding forward pass of `options.geometry` (shipped:
+/// Qwen3-Embedding-4B) on one HIP device: Q8_0 weights resident as stored,
+/// causal attention per sequence, last-token pooling, L2-normalized FP32
+/// embeddings geometry.hidden wide (2560 for the 4B).
 class EncoderRuntime {
 public:
   /// Loads the Q8_0 GGUF at `model_path` onto the device, allocates scratch
   /// for `options.max_batch_tokens` and warms every kernel up. Fails (null,
-  /// with `error`) when the file is not this model, the weights do not fit
-  /// or the device is unusable.
+  /// with `error`) when the geometry is outside the kernels' bounds, the file
+  /// is not a checkpoint of that geometry, the weights do not fit or the
+  /// device is unusable.
   static std::unique_ptr<EncoderRuntime> Create(
       const std::string& model_path, std::string* error,
       const EncoderOptions& options = {});

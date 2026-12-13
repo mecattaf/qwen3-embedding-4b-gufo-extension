@@ -1,7 +1,14 @@
-// The kernels the forward pass uses, at Qwen3-Embedding-4B's shapes, against
-// FP64 host references. The projection and attention references follow the
-// LFM3 extension's tests/ops_test.cpp (gufo-org/lfm3-gufo-extension 23efc07,
-// MIT, gufo contributors). Large shapes check sampled rows only.
+// The kernels the forward pass uses against FP64 host references, at the
+// shapes of both geometries the engine runs: Qwen3-Embedding-8B (hidden 4096,
+// FFN 12288: every check the 8B extension ran, unchanged) and the shipped
+// Qwen3-Embedding-4B (hidden 2560, FFN 9728: the same checks at its widths,
+// plus its output projection). Widths come from the geometry instances
+// (src/config.hpp, tests/support.hpp). A last group checks row counts that
+// are not multiples of any tile (no shipped geometry has them) to back the
+// remainder guards docs/ENGINE.md relies on. The projection and attention
+// references follow the LFM3 extension's tests/ops_test.cpp
+// (gufo-org/lfm3-gufo-extension 23efc07, MIT, gufo contributors). Large
+// shapes check sampled rows only.
 //
 // Needs a HIP device; exits 77 (skipped) without one.
 
@@ -20,8 +27,10 @@
 #include <vector>
 
 #include "src/hip/ops.hpp"
+#include "tests/support.hpp"
 
 namespace g = qwen3_embedding_4b::gpu;
+using qwen3_embedding_4b::Geometry;
 using qwen3_embedding_4b::Tensor;
 
 namespace {
@@ -122,7 +131,12 @@ double ProjectionError(const std::vector<gufo::quant::block_q8_0>& w,
   return worst;
 }
 
-void Projection(int n, int M, int K, int step) {
+std::string Tag(const Geometry& geometry) {
+  return "[" + std::string(qwen3_embedding_4b::testing::GeometryLabel(geometry)) +
+         "] ";
+}
+
+void Projection(int n, int M, int K, int step, const std::string& tag = "") {
   const auto w = Q8Weights(M, K, unsigned(M + K));
   const auto x = Data(std::size_t(n) * K, 0.9F, unsigned(n));
   DeviceQ8 dw(w, M, K);
@@ -133,15 +147,17 @@ void Projection(int n, int M, int K, int step) {
   g::Dense(dw.tensor, dx.p, out.p, n, nullptr,
            {quant.p, nullptr, partial.p, tickets.p});
   Check(hipDeviceSynchronize());
-  Report("Dense Q8_0 n=" + std::to_string(n) + " M=" + std::to_string(M) +
+  Report(tag + "Dense Q8_0 n=" + std::to_string(n) + " M=" + std::to_string(M) +
              " K=" + std::to_string(K) + " (relative to sum|wx|)",
          ProjectionError(w, x, out.Read(), n, M, K, step), 1e-5);
 }
 
-// q, k, v projections of one input in one launch, as the forward pass does.
-void ProjectQkv(int n) {
-  constexpr int K = 4096;
-  const int rows[] = {4096, 1024, 1024};
+// q, k, v projections of one input (hidden wide) in one launch, as the
+// forward pass does.
+void ProjectQkv(int n, const Geometry& geometry) {
+  const int K = int(geometry.hidden);
+  const int rows[] = {int(geometry.q_width()), int(geometry.kv_width()),
+                      int(geometry.kv_width())};
   std::vector<std::vector<gufo::quant::block_q8_0>> w;
   for (int i = 0; i < 3; ++i) {
     w.push_back(Q8Weights(rows[i], K, unsigned(100 + i)));
@@ -163,13 +179,14 @@ void ProjectQkv(int n) {
     worst = std::max(worst, ProjectionError(w[i], x, outs[i]->Read(), n,
                                             rows[i], K, 61));
   }
-  Report("Project q/k/v n=" + std::to_string(n) + " (relative to sum|wx|)",
+  Report(Tag(geometry) + "Project q/k/v n=" + std::to_string(n) + " K=" +
+             std::to_string(K) + " (relative to sum|wx|)",
          worst, 1e-5);
 }
 
 // down(silu(gate x) * up x), the fused FFN.
-void Ffn(int n) {
-  constexpr int H = 4096, F = 12288;
+void Ffn(int n, const Geometry& geometry) {
+  const int H = int(geometry.hidden), F = int(geometry.feed_forward);
   const auto wg = Q8Weights(F, H, 11), wu = Q8Weights(F, H, 12),
              wd = Q8Weights(H, F, 13);
   DeviceQ8 dg(wg, F, H), du(wu, F, H), dd(wd, H, F);
@@ -208,10 +225,12 @@ void Ffn(int n) {
       worst_h = std::max(worst_h, std::abs(h[std::size_t(t) * F + m] - want) / bound);
     }
   }
-  Report("ProjectFfn activation n=" + std::to_string(n) + " (relative)", worst_h,
-         1e-5);
+  const std::string shape = " n=" + std::to_string(n) + " H=" +
+                            std::to_string(H) + " F=" + std::to_string(F);
+  Report(Tag(geometry) + "ProjectFfn activation" + shape + " (relative)",
+         worst_h, 1e-5);
   // The down projection, from the GPU's own activation.
-  Report("ProjectFfn down n=" + std::to_string(n) + " (relative to sum|wx|)",
+  Report(Tag(geometry) + "ProjectFfn down" + shape + " (relative to sum|wx|)",
          ProjectionError(wd, h, y, n, H, F, 41), 1e-5);
 }
 
@@ -276,16 +295,17 @@ void Attention(int n, const std::vector<int>& check_rows) {
          n == 1 ? 2e-6 : 1e-3);
 }
 
-void ResidualNorm(int n) {
-  constexpr int H = 4096;
+void ResidualNorm(int n, const Geometry& geometry) {
+  const int H = int(geometry.hidden);
   const auto x = Data(std::size_t(n) * H, 3.0F, 5),
              branch = Data(std::size_t(n) * H, 2.0F, 6),
              weight = Data(H, 1.5F, 7);
   Buffer<float> dx(x), db(branch), dw(weight), z(std::size_t(n) * H);
-  Tensor norm{dw.p, gufo::core::GgmlType::kF32, H, 1, H * 4};
+  Tensor norm{dw.p, gufo::core::GgmlType::kF32, std::uint32_t(H), 1,
+              std::size_t(H) * 4};
   if (!g::ResidualNorm(db.p, nullptr, dx.p, &norm, z.p, n, H, 1e-6F, false,
                        nullptr, {})) {
-    throw std::runtime_error("ResidualNorm refused H=4096");
+    throw std::runtime_error("ResidualNorm refused H=" + std::to_string(H));
   }
   Check(hipDeviceSynchronize());
   const auto gx = dx.Read();
@@ -306,13 +326,16 @@ void ResidualNorm(int n) {
                                       (std::abs(want) + 1e-3));
     }
   }
-  Report("ResidualNorm residual n=" + std::to_string(n), worst_x, 0);
-  Report("ResidualNorm norm n=" + std::to_string(n) + " (relative)", worst_z,
+  const std::string shape =
+      " n=" + std::to_string(n) + " H=" + std::to_string(H);
+  Report(Tag(geometry) + "ResidualNorm residual" + shape, worst_x, 0);
+  Report(Tag(geometry) + "ResidualNorm norm" + shape + " (relative)", worst_z,
          1e-5);
 }
 
-void Embed() {
-  constexpr int V = 97, H = 4096;
+void Embed(const Geometry& geometry) {
+  constexpr int V = 97;
+  const int H = int(geometry.hidden);
   const auto table = Q8Weights(V, H, 21);
   DeviceQ8 dt(table, V, H);
   const std::vector<std::uint32_t> ids = {0, 5, 96, 5, 42, 1, 77};
@@ -329,7 +352,8 @@ void Embed() {
       worst = std::max(worst, double(std::abs(y[r * H + i] - want)));
     }
   }
-  Report("Embed Q8_0 rows (exact)", worst, 0);
+  Report(Tag(geometry) + "Embed Q8_0 rows H=" + std::to_string(H) + " (exact)",
+         worst, 0);
 }
 
 // Per-head q/k RMSNorm and NeoX RoPE (theta 1e6) at per-row positions, with
@@ -393,8 +417,7 @@ void PromptHeads() {
 
 // llama.cpp's q8_1 rounding of activations, both styles, bit for bit
 // against the same float expressions on the host.
-void QuantizeQ8() {
-  constexpr int K = 4096;
+void QuantizeQ8(int K) {
   const int n = 4;
   auto x = Data(std::size_t(n) * K, 5.0F, 41);
   for (int i = 0; i < 32; ++i) {
@@ -436,11 +459,12 @@ void QuantizeQ8() {
       }
     }
   }
-  Report("QuantizeQ8Rows bit mismatches", double(mismatches), 0);
+  Report("QuantizeQ8Rows K=" + std::to_string(K) + " bit mismatches",
+         double(mismatches), 0);
 }
 
-void Gather() {
-  constexpr int W = 4096;
+void Gather(const Geometry& geometry) {
+  const int W = int(geometry.hidden);
   const auto x = Data(std::size_t(10) * W, 1.0F, 51);
   const std::vector<std::uint32_t> rows = {9, 0, 4};
   Buffer<float> dx(x), out(rows.size() * W);
@@ -454,7 +478,8 @@ void Gather() {
       worst = std::max(worst, double(std::abs(y[r * W + i] - x[rows[r] * W + i])));
     }
   }
-  Report("GatherRows (exact)", worst, 0);
+  Report(Tag(geometry) + "GatherRows W=" + std::to_string(W) + " (exact)", worst,
+         0);
 }
 
 }  // namespace
@@ -468,29 +493,82 @@ int main() {
   hipDeviceProp_t props{};
   Check(hipGetDeviceProperties(&props, 0));
   std::cout << "ops_hip_test on " << props.gcnArchName << "\n";
+  using qwen3_embedding_4b::kQwen3Embedding4B;
+  using qwen3_embedding_4b::testing::kQwen3Embedding8B;
   try {
-    Embed();
-    Gather();
-    QuantizeQ8();
-    ResidualNorm(1);
-    ResidualNorm(33);
+    // Geometry-free kernels: heads 32/8, head_dim 128 in both geometries.
     PromptHeads();
-    for (const int n : {1, 7, 32, 64, 512}) {
-      Projection(n, 1024, 4096, n >= 512 ? 7 : 1);
-      Projection(n, 4096, 4096, n >= 64 ? 31 : 3);
-      Projection(n, 4096, 12288, n >= 64 ? 61 : 7);
-    }
-    for (const int n : {1, 31, 64, 300}) {
-      ProjectQkv(n);
-    }
-    for (const int n : {1, 7, 32, 100}) {
-      Ffn(n);
-    }
     Attention(1, {0});
     Attention(5, {0, 1, 2, 3, 4});
     Attention(64, {0, 15, 16, 31, 63});
     Attention(300, {0, 127, 128, 299});
     Attention(2100, {0, 2047, 2048, 2099});
+    // The q8 rounding at every input width it sees: hidden (2560, 4096), the
+    // attention output (4096) and the FFN activation (9728, 12288).
+    for (const int K : {2560, 4096, 9728, 12288}) {
+      QuantizeQ8(K);
+    }
+
+    // Qwen3-Embedding-8B: the 8B extension's checks, unchanged.
+    {
+      const Geometry& g8 = kQwen3Embedding8B;
+      const int H = int(g8.hidden), F = int(g8.feed_forward),
+                Q = int(g8.q_width()), KV = int(g8.kv_width());
+      Embed(g8);
+      Gather(g8);
+      ResidualNorm(1, g8);
+      ResidualNorm(33, g8);
+      for (const int n : {1, 7, 32, 64, 512}) {
+        Projection(n, KV, H, n >= 512 ? 7 : 1, Tag(g8));
+        Projection(n, Q, H, n >= 64 ? 31 : 3, Tag(g8));
+        Projection(n, H, F, n >= 64 ? 61 : 7, Tag(g8));
+      }
+      for (const int n : {1, 31, 64, 300}) {
+        ProjectQkv(n, g8);
+      }
+      for (const int n : {1, 7, 32, 100}) {
+        Ffn(n, g8);
+      }
+    }
+
+    // Qwen3-Embedding-4B, shipped: the same checks at its widths, and every
+    // projection shape of its forward, (n, rows, K) in Projection's order:
+    // K/V (1024, 2560), Q (4096, 2560), output (2560, 4096), gate and up
+    // (9728, 2560), down (2560, 9728). 2560 and 9728 are multiples of 256 and
+    // 512, not of 1024: K = 2560 is 80 Q8_0 blocks and K = 9728 is 304, so
+    // the small-batch GEMM's last 32-block K tile is half full.
+    {
+      const Geometry& g4 = kQwen3Embedding4B;
+      const int H = int(g4.hidden), F = int(g4.feed_forward),
+                Q = int(g4.q_width()), KV = int(g4.kv_width());
+      Embed(g4);
+      Gather(g4);
+      ResidualNorm(1, g4);
+      ResidualNorm(33, g4);
+      // n = 31 adds the 16- and 12-token small-batch kernels (16 + 12 + 3).
+      for (const int n : {1, 7, 31, 32, 64, 512}) {
+        Projection(n, KV, H, n >= 512 ? 7 : 1, Tag(g4));
+        Projection(n, Q, H, n >= 64 ? 31 : 3, Tag(g4));
+        Projection(n, H, Q, n >= 64 ? 31 : 3, Tag(g4));
+        Projection(n, F, H, n >= 64 ? 61 : 7, Tag(g4));
+        Projection(n, H, F, n >= 64 ? 61 : 7, Tag(g4));
+      }
+      for (const int n : {1, 31, 64, 300}) {
+        ProjectQkv(n, g4);
+      }
+      for (const int n : {1, 7, 32, 100}) {
+        Ffn(n, g4);
+      }
+    }
+
+    // Row remainders: output rows that fill no tile (256-row register tiles,
+    // 64-row LDS tiles below 1024 rows, 48- and 32-row small-batch blocks,
+    // two-row GEMV waves), at K = 2560. No shipped geometry has such rows.
+    for (const int n : {1, 7, 64}) {
+      for (const int M : {1000, 1001, 1100}) {
+        Projection(n, M, 2560, 1, "[rows] ");
+      }
+    }
   } catch (const std::exception& failure) {
     std::cout << "FAIL ops_hip_test: " << failure.what() << "\n";
     return 1;

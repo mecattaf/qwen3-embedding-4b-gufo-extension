@@ -2,8 +2,6 @@
 
 #include <string_view>
 
-#include "config.hpp"
-
 namespace qwen3_embedding_4b {
 namespace {
 
@@ -14,27 +12,31 @@ struct Expected {
   std::uint64_t rows;  // 0 for a vector
 };
 
-std::vector<Expected> ExpectedTensors() {
+std::vector<Expected> ExpectedTensors(const Geometry& geometry) {
   using core::GgmlType;
+  const std::uint64_t hidden = geometry.hidden;
+  const std::uint64_t feed_forward = geometry.feed_forward;
+  const std::uint64_t head_dim = geometry.head_dim;
+  const std::uint64_t q_rows = geometry.q_width();
+  const std::uint64_t kv_rows = geometry.kv_width();
   std::vector<Expected> expected = {
-      {"token_embd.weight", GgmlType::kQ8_0, kHidden, kVocab},
-      {"output_norm.weight", GgmlType::kF32, kHidden, 0},
+      {"token_embd.weight", GgmlType::kQ8_0, hidden, geometry.vocab},
+      {"output_norm.weight", GgmlType::kF32, hidden, 0},
   };
-  const std::uint64_t q_rows = static_cast<std::uint64_t>(kHeads) * kHeadDim;
-  const std::uint64_t kv_rows = static_cast<std::uint64_t>(kKvHeads) * kHeadDim;
-  for (std::uint32_t layer = 0; layer < kLayers; ++layer) {
+  expected.reserve(geometry.tensor_count());
+  for (std::uint32_t layer = 0; layer < geometry.layers; ++layer) {
     const std::string prefix = "blk." + std::to_string(layer) + ".";
-    expected.push_back({prefix + "attn_norm.weight", GgmlType::kF32, kHidden, 0});
-    expected.push_back({prefix + "attn_q.weight", GgmlType::kQ8_0, kHidden, q_rows});
-    expected.push_back({prefix + "attn_k.weight", GgmlType::kQ8_0, kHidden, kv_rows});
-    expected.push_back({prefix + "attn_v.weight", GgmlType::kQ8_0, kHidden, kv_rows});
-    expected.push_back({prefix + "attn_q_norm.weight", GgmlType::kF32, kHeadDim, 0});
-    expected.push_back({prefix + "attn_k_norm.weight", GgmlType::kF32, kHeadDim, 0});
-    expected.push_back({prefix + "attn_output.weight", GgmlType::kQ8_0, q_rows, kHidden});
-    expected.push_back({prefix + "ffn_norm.weight", GgmlType::kF32, kHidden, 0});
-    expected.push_back({prefix + "ffn_gate.weight", GgmlType::kQ8_0, kHidden, kFeedForward});
-    expected.push_back({prefix + "ffn_up.weight", GgmlType::kQ8_0, kHidden, kFeedForward});
-    expected.push_back({prefix + "ffn_down.weight", GgmlType::kQ8_0, kFeedForward, kHidden});
+    expected.push_back({prefix + "attn_norm.weight", GgmlType::kF32, hidden, 0});
+    expected.push_back({prefix + "attn_q.weight", GgmlType::kQ8_0, hidden, q_rows});
+    expected.push_back({prefix + "attn_k.weight", GgmlType::kQ8_0, hidden, kv_rows});
+    expected.push_back({prefix + "attn_v.weight", GgmlType::kQ8_0, hidden, kv_rows});
+    expected.push_back({prefix + "attn_q_norm.weight", GgmlType::kF32, head_dim, 0});
+    expected.push_back({prefix + "attn_k_norm.weight", GgmlType::kF32, head_dim, 0});
+    expected.push_back({prefix + "attn_output.weight", GgmlType::kQ8_0, q_rows, hidden});
+    expected.push_back({prefix + "ffn_norm.weight", GgmlType::kF32, hidden, 0});
+    expected.push_back({prefix + "ffn_gate.weight", GgmlType::kQ8_0, hidden, feed_forward});
+    expected.push_back({prefix + "ffn_up.weight", GgmlType::kQ8_0, hidden, feed_forward});
+    expected.push_back({prefix + "ffn_down.weight", GgmlType::kQ8_0, feed_forward, hidden});
   }
   return expected;
 }
@@ -85,12 +87,13 @@ Tensor View(const core::GgufTensorInfo& info) {
 
 }  // namespace
 
-std::string CheckTensors(const core::GgufReader& reader) {
+std::string CheckTensors(const core::GgufReader& reader,
+                         const Geometry& geometry) {
   if (reader.HasTensor("output.weight")) {
     return "tensor output.weight is present (a language-model head, not an "
            "embedding checkpoint)";
   }
-  const auto expected = ExpectedTensors();
+  const auto expected = ExpectedTensors(geometry);
   for (const Expected& want : expected) {
     if (auto problem = CheckOne(reader.FindTensor(want.name), want);
         !problem.empty()) {
@@ -104,9 +107,20 @@ std::string CheckTensors(const core::GgufReader& reader) {
   return {};
 }
 
+std::size_t WeightBytes(const Geometry& geometry) {
+  std::size_t bytes = 0;
+  for (const Expected& tensor : ExpectedTensors(geometry)) {
+    const std::size_t values =
+        static_cast<std::size_t>(tensor.cols) * (tensor.rows == 0 ? 1 : tensor.rows);
+    bytes += tensor.type == core::GgmlType::kQ8_0 ? values / 32 * 34 : values * 4;
+  }
+  return bytes;
+}
+
 std::optional<Weights> Weights::Bind(const core::GgufReader& reader,
+                                     const Geometry& geometry,
                                      std::string* error) {
-  if (auto problem = CheckTensors(reader); !problem.empty()) {
+  if (auto problem = CheckTensors(reader, geometry); !problem.empty()) {
     if (error != nullptr) {
       *error = std::move(problem);
     }
@@ -118,8 +132,8 @@ std::optional<Weights> Weights::Bind(const core::GgufReader& reader,
   Weights weights;
   weights.token_embd = get("token_embd.weight");
   weights.output_norm = get("output_norm.weight");
-  weights.layers.resize(kLayers);
-  for (std::uint32_t index = 0; index < kLayers; ++index) {
+  weights.layers.resize(geometry.layers);
+  for (std::uint32_t index = 0; index < geometry.layers; ++index) {
     const std::string prefix = "blk." + std::to_string(index) + ".";
     LayerWeights& layer = weights.layers[index];
     layer.attn_norm = get(prefix + "attn_norm.weight");

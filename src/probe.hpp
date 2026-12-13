@@ -6,6 +6,8 @@
 #include <string>
 #include <string_view>
 
+#include "config.hpp"
+
 namespace qwen3_embedding_4b {
 
 /// The sentence-transformers prompts of Qwen/Qwen3-Embedding-4B, verbatim
@@ -27,10 +29,14 @@ inline constexpr std::string_view kDocumentPrompt = "";
 
 /// Empty when `model_root` is a `.gguf` file, or a directory holding exactly
 /// one, that this extension runs, else why not, in words. GPU-free; reads
-/// only the GGUF header.
+/// only the GGUF header. The one-argument form checks the shipped geometry,
+/// kQwen3Embedding4B; the other checks `geometry` (tests).
 [[nodiscard]] std::string ExplainModel(std::string_view model_root);
+[[nodiscard]] std::string ExplainModel(std::string_view model_root,
+                                       const Geometry& geometry);
 
-/// The provider probe: ExplainModel(model_root).empty(). Never throws.
+/// The provider probe: ExplainModel(model_root).empty(), so it accepts
+/// Qwen3-Embedding-4B only. Never throws.
 [[nodiscard]] bool ProbeQwen3Embedding(std::string_view model_root) noexcept;
 
 /// The embeddings resolver. Fails with ExplainModel's reason for a model this

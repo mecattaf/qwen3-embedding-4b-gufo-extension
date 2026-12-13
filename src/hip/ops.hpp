@@ -11,13 +11,15 @@
 #include <span>
 
 #include "../weights.hpp"
+#include "plan.hpp"
 
 namespace qwen3_embedding_4b::gpu {
 // Per-row activation rounding before a Q8_0 matmul (see QuantizeQ8Rows).
 inline constexpr std::uint8_t kQ8None = 0, kQ8Mmq = 1, kQ8Mmvq = 2;
 void Embed(const Tensor& weight, const std::uint32_t* tokens, float* out, int n,
            hipStream_t stream);
-// Prompt projections of n rows need SplitActivationBytes(n, K) here.
+// Prompt projections of n rows need SplitActivationBytes(n, K) here
+// (DenseWorkspaceBytes, plan.hpp).
 // row_max (one word per prompt row) lets the FFN down projection split its
 // input while staging.
 // With partial (SplitPartialBytes) and zeroed tickets (kMaxSplitUnits
@@ -29,9 +31,6 @@ struct DenseWorkspace {
   float* partial{};
   unsigned* tickets{};
 };
-std::size_t DenseWorkspaceBytes(std::size_t rows, std::size_t K);
-inline constexpr int kMaxSplitParts = 8, kMaxSplitUnits = 192;
-std::size_t SplitPartialBytes();
 struct Output {
   const Tensor* weight;
   float* out;
@@ -79,13 +78,12 @@ using Half = std::uint16_t;
 // rows run on the matrix cores with F16 Q and probabilities; decode (n == 1)
 // keeps Q and probabilities in FP32. Both accumulate in FP32. Long histories
 // split their keys across blocks through scratch of
-// AttentionScratchBytes(heads, dim, context, rows) bytes, where rows bounds
-// the queries of one call.
+// AttentionScratchBytes(heads, dim, context, rows) bytes (plan.hpp),
+// where rows bounds the queries of one call.
 void Attention(const float* q, const Half* k, const Half* v, const float* gate,
                const Half* cache_k, const Half* cache_v, float* out, int n,
                int heads, int kv_heads, int dim, int position, int capacity,
                int window, hipStream_t stream, float* scratch);
-std::size_t AttentionScratchBytes(int heads, int dim, int context, int rows);
 // Rounds count values of k and v to F16.
 void PackKV(const float* k, const float* v, Half* k16, Half* v16,
             std::size_t count, hipStream_t stream);
