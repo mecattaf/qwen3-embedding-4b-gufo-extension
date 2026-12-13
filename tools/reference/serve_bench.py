@@ -12,10 +12,10 @@ client on the same host, for one short text, the frozen set's 8,192-id text
 the 120 non-long texts, as joined strings), plus the server's
 `usage.prompt_tokens` for each.
 
-    python3 -I tools/reference/serve_bench.py --url http://127.0.0.1:18093 \
+    python3 -I tools/reference/serve_bench.py --url http://127.0.0.1:18094 \
         --fixtures tests/fixtures --out serve-bench.json
 
-Written 2026-12-11 for the GPU phase. Standard library only.
+Written for the GPU phase; not run yet. Standard library only.
 """
 import argparse
 import json

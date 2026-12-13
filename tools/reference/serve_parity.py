@@ -7,9 +7,9 @@ tokenizer and request batching. Each text is sent as its own request:
 
 - `joined`: the full text (prompt + input) as the input string, as a client
   that writes the instruction itself sends it. Gated as G3 in
-  tests/golden_hip_test.cpp: min cosine >= 0.999 and mean >= 0.9995 (0.1.0's
-  own gate, decision D2); 0.999508, 0.1.0's observed minimum, is reported as
-  the target.
+  tests/golden_hip_test.cpp: min cosine >= 0.999 and mean >= 0.9995 (the
+  8B's gate, kept for the 4B). The relaxation G3r (min >= 0.998, mean >=
+  0.9995, docs/QUALITY.md) is reported beside it, not gated.
 - `prompt_name`: queries sent as their input with `"prompt_name": "query"`
   (needs `--model` to be a directory with config_sentence_transformers.json).
   Gufo sends the prompt as its own text part and the extension joins the
@@ -25,7 +25,7 @@ tokenizer and request batching. Each text is sent as its own request:
         --model qwen3-embedding-4b --fixtures tests/fixtures --out parity.json \
         [--prompt-name]
 
-Written 2026-12-10 for the GPU phase; not run yet. Requires: numpy.
+Written for the GPU phase; not run yet. Requires: numpy.
 """
 import argparse
 import json
@@ -34,8 +34,8 @@ import urllib.request
 
 import numpy as np
 
-GATE_MIN, GATE_MEAN = 0.999, 0.9995   # G3, decision D2
-TARGET = 0.999508                     # 0.1.0's observed minimum, reported
+GATE_MIN, GATE_MEAN = 0.999, 0.9995   # G3
+G3R_MIN = 0.998                       # G3r, reported only
 
 
 def gate(cosines):
@@ -94,10 +94,10 @@ def main():
         rows.append(row)
         print(json.dumps(row), flush=True)
     joined = [r["joined"] for r in rows]
-    result = {"gate": {"min": GATE_MIN, "mean": GATE_MEAN}, "target": TARGET,
+    result = {"gate": {"min": GATE_MIN, "mean": GATE_MEAN}, "g3r_min": G3R_MIN,
               "texts": len(rows), "joined_min": min(joined),
               "joined_mean": sum(joined) / len(joined), "pass": gate(joined),
-              "joined_target_reached": min(joined) >= TARGET, "rows": rows}
+              "joined_g3r_holds": min(joined) >= G3R_MIN and sum(joined) / len(joined) >= GATE_MEAN, "rows": rows}
     routed = [r["prompt_name"] for r in rows if "prompt_name" in r]
     if routed:
         result["prompt_name_min"] = min(routed)

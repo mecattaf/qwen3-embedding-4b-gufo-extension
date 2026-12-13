@@ -25,7 +25,10 @@ Two steps, so each locked run on the shared host stays short:
         --output tests/fixtures/reference_llamacpp_b9925.json
 
 `merge` writes the metadata JSON and, next to it, the vectors as raw
-little-endian float32 rows (`.f32`, 128 x 2560) in text order.
+little-endian float32 rows (`.f32`, 128 rows; the row width is the server's) in text order.
+
+The row width is whatever the server answers (2560 for the 4B model); it must
+be the same for every text and is recorded in the metadata.
 
 Requires: numpy. Network: only 127.0.0.1, to the server this script starts.
 """
@@ -35,7 +38,6 @@ import hashlib
 import json
 import math
 import os
-import platform
 import socket
 import subprocess
 import sys
@@ -47,7 +49,6 @@ import numpy as np
 
 EOS = 151643
 MAX_TOKENS = 8192
-DIM = 2560
 
 
 def sha256_bytes(data):
@@ -77,7 +78,7 @@ def request(port, path, body=None, timeout=3600):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def pooled_vector(response):
+def pooled_vector(response, dim=None):
     """The single pooled vector of a /embedding response."""
     item = response[0] if isinstance(response, list) else response
     if "data" in item:  # OpenAI shape
@@ -88,8 +89,25 @@ def pooled_vector(response):
             raise RuntimeError(f"expected one pooled vector, got {len(vec)}")
         vec = vec[0]
     out = np.asarray(vec, dtype=np.float64)
-    if out.shape != (DIM,):
-        raise RuntimeError(f"vector shape {out.shape}")
+    if out.ndim != 1 or out.size == 0 or (dim is not None and out.shape != (dim,)):
+        raise RuntimeError(f"vector shape {out.shape}, expected width {dim}")
+    return out
+
+
+def public_argv(server_args):
+    """The server command with file names only and no port."""
+    out, i = [os.path.basename(server_args[0])], 1
+    while i < len(server_args):
+        arg = server_args[i]
+        if arg == "--port":
+            i += 2
+            continue
+        if arg == "-m":
+            out += [arg, os.path.basename(server_args[i + 1])]
+            i += 2
+            continue
+        out.append(arg)
+        i += 1
     return out
 
 
@@ -128,11 +146,15 @@ def capture(args):
         "--host", "127.0.0.1", "--port", str(port), "--no-webui",
     ]
     log_path = args.part + ".server.log"
+    model_sha256 = sha256_file(args.model)
+    if args.expect_model_sha256 and model_sha256 != args.expect_model_sha256:
+        raise SystemExit(f"model sha256 {model_sha256} != expected {args.expect_model_sha256}")
     started = time.time()
     with open(log_path, "wb") as log:
         server = subprocess.Popen(server_args, stdout=log, stderr=subprocess.STDOUT,
                                   stdin=subprocess.DEVNULL)
     results, sanity = [], {}
+    dim = None
     try:
         deadline = time.time() + args.load_timeout
         while True:
@@ -166,7 +188,8 @@ def capture(args):
                 ids = ids[:MAX_TOKENS - 1] + [EOS]
             t0 = time.time()
             vec = pooled_vector(request(port, "/embedding",
-                                        {"content": ids, "embd_normalize": -1}))
+                                        {"content": ids, "embd_normalize": -1}), dim)
+            dim = vec.shape[0]
             seconds = time.time() - t0
             if not np.all(np.isfinite(vec)):
                 raise SystemExit(f"{entry['id']}: non-finite vector")
@@ -187,13 +210,13 @@ def capture(args):
         for entry, res in list(zip(selected, results))[:2]:
             text = prompts[entry["prompt_name"]] + entry["input"]
             vec = pooled_vector(request(port, "/embedding",
-                                        {"content": text, "embd_normalize": -1}))
+                                        {"content": text, "embd_normalize": -1}), dim)
             ref = np.frombuffer(base64.b64decode(res["raw_f32_b64"]), "<f4").astype(np.float64)
             by_text.append({"id": entry["id"], "max_abs_diff": float(np.max(np.abs(vec - ref)))})
         repeats = []
         for res in reversed(results[:4]):
             again = pooled_vector(request(port, "/embedding",
-                                          {"content": res["ids"], "embd_normalize": -1}))
+                                          {"content": res["ids"], "embd_normalize": -1}), dim)
             ref = np.frombuffer(base64.b64decode(res["raw_f32_b64"]), "<f4").astype(np.float64)
             repeats.append({"id": res["id"], "max_abs_diff": float(np.max(np.abs(again - ref)))})
         sanity = {"text_content_vs_ids": by_text, "repeats_reversed": repeats}
@@ -212,16 +235,17 @@ def capture(args):
         "texts_sha256": sha256_bytes(texts_bytes),
         "groups": sorted(groups) if groups else None,
         "server": {
-            "argv": [os.path.basename(server_args[0])] + server_args[1:],
-            "binary": os.path.realpath(args.server),
+            "argv": public_argv(server_args),
+            "binary": os.path.basename(args.server),
             "binary_sha256": sha256_file(args.server),
             "build_info": props.get("build_info"),
             "load_seconds": round(load_seconds, 1),
             "log_sha256": sha256_file(log_path),
         },
-        "model": {"path": args.model, "size": os.path.getsize(args.model)},
-        "host": {"node": platform.node(), "kernel": platform.release(),
-                 "cpu_count": os.cpu_count()},
+        "model": {"file": os.path.basename(args.model),
+                  "size": os.path.getsize(args.model), "sha256": model_sha256},
+        "dim": dim,
+        "cpu_count": os.cpu_count(),
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
         "seconds_total": round(total, 1),
         "cgroup_memory_peak_bytes": cgroup_memory_peak(),
@@ -266,6 +290,9 @@ def merge(args):
             "seconds": res["seconds"], "ids": res["ids"],
         })
     matrix = np.stack(rows)
+    dims = {p["dim"] for p in parts}
+    if dims != {matrix.shape[1]}:
+        raise SystemExit(f"row width {matrix.shape[1]} disagrees with the parts {sorted(dims)}")
     # Retrieval sanity of the reference itself: each query's nearest passage
     # among the passages that have a pair.
     index_of = {e["id"]: e["index"] for e in fixture["texts"]}
@@ -297,7 +324,7 @@ def merge(args):
                     "byte_order": "little", "shape": list(matrix.shape),
                     "row_order": "texts[].index", "sha256": sha256_file(vectors_path)},
         "generator": "tools/reference/llamacpp_reference.py",
-        "captures": [{k: p[k] for k in ("groups", "server", "model", "host", "started_utc",
+        "captures": [{k: p[k] for k in ("groups", "server", "model", "dim", "cpu_count", "started_utc",
                                          "seconds_total", "cgroup_memory_peak_bytes",
                                          "sanity")} | {"texts": len(p["results"])}
                      for p in parts],
@@ -330,6 +357,7 @@ def main():
     cap.add_argument("--ctx", type=int, default=8448)
     cap.add_argument("--ubatch", type=int, default=8192)
     cap.add_argument("--flash-attn", default="on")
+    cap.add_argument("--expect-model-sha256", default="")
     cap.add_argument("--load-timeout", type=int, default=1800)
     mer = sub.add_parser("merge")
     mer.add_argument("--texts", required=True)

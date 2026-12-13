@@ -5,10 +5,9 @@
 // (tests/fixtures/reference_llamacpp_b9925.f32) the cosines must reach
 // min >= 0.999 and mean >= 0.9995: 0.1.0's own gate (its golden_hip_test.cpp,
 // kG2Min and kG2Mean), kept by decision D2 (docs/STATUS.md). Reported, not
-// gated: how many texts reach 0.999508, the minimum 0.1.0 observed and
-// declared on Gufo v0.33.0 against llama.cpp b9925 on 128 other texts (not
-// re-measured here; it has no margin, and the CPU reference rounds
-// activations to Q8_0 where the default `exact` mode does not).
+// gated: whether the pre-decided relaxation G3r (min >= 0.998, mean >= 0.9995)
+// holds, and how many texts fall below it. The CPU reference rounds
+// activations to Q8_0 where the default `exact` mode does not.
 //
 // Also checked: batch consistency, the 120 short texts in greedy packed
 // batches against the same texts alone (min cosine >= 0.9999), and
@@ -73,9 +72,10 @@ using qwen3_embedding_4b::hip::EncoderRuntime;
 constexpr std::size_t kTexts = 128;
 // G3: 0.1.0's own gate (min and mean over the texts run alone).
 constexpr double kG3Min = 0.999, kG3Mean = 0.9995;
-// The target, reported only: 0.1.0's observed minimum (Gufo v0.33.0, against
-// llama.cpp b9925, on its own 128 texts).
-constexpr double kG3Target = 0.999508;
+// G3r, the relaxation decided in advance (docs/QUALITY.md), reported only: the
+// ctest gate stays G3. Used for filing only if G3's minimum fails and the
+// other conditions of QUALITY.md hold.
+constexpr double kG3rMin = 0.998;
 // Packed batches against single sequences.
 constexpr double kBatchMin = 0.9999;
 
@@ -354,9 +354,10 @@ int main(int argc, char** argv) {
               << kG3Mean << "): " << cosines.size() << " texts vs llama.cpp b9925 CPU  min "
               << min << "  mean " << mean << "  max " << max << "  below " << kG3Min << ": "
               << below(kG3Min) << "\n";
-    std::cout << "   target " << kG3Target << " (0.1.0's observed minimum; reported, not gated): "
-              << (min >= kG3Target ? "reached" : "not reached") << ", below it: "
-              << below(kG3Target) << "\n";
+    std::cout << "   G3r (min >= " << kG3rMin << ", mean >= " << kG3Mean
+              << "; reported, not gated): "
+              << (min >= kG3rMin && mean >= kG3Mean ? "holds" : "does not hold")
+              << ", below " << kG3rMin << ": " << below(kG3rMin) << "\n";
     for (const auto& [group, values] : per_group) {
       std::cout << "   " << std::left << std::setw(12) << group << std::right
                 << " n=" << values.size() << "  min "

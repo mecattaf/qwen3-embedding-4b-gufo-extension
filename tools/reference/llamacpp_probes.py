@@ -22,7 +22,7 @@ only, prompt cache off). Usage:
 
     python3 -I tools/reference/llamacpp_probes.py \
         --server /path/to/llama-server --model /path/to/Qwen3-Embedding-4B-Q8_0.gguf \
-        --fixtures tests/fixtures --out /out/llamacpp-probes.json
+        --fixtures tests/fixtures --card-readme /path/README.md --out /out/llamacpp-probes.json
 
 Requires: numpy. Network: only 127.0.0.1, to the server this script starts.
 """
@@ -39,8 +39,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llamacpp_reference as ref  # noqa: E402
 
-# Model card of Qwen/Qwen3-Embedding-4B @ 5cf2132a: sentence-transformers and
-# transformers usage (the vLLM example prints slightly different numbers).
+# Texts of the Qwen3-Embedding-4B model card (same examples as the 8B's card);
+# its published scores are read from the card's README (--card-readme).
 CARD_QUERIES = ["What is the capital of China?", "Explain gravity"]
 CARD_DOCUMENTS = [
     "The capital of China is Beijing.",
@@ -48,8 +48,22 @@ CARD_DOCUMENTS = [
     "weight to physical objects and is responsible for the movement of planets "
     "around the sun.",
 ]
-CARD_SCORES = [[0.7534257769584656, 0.1146894246339798],
-               [0.03198453038930893, 0.6258305311203003]]
+
+
+def card_scores(readme_path):
+    """The 2 x 2 score matrix printed in the README's sentence-transformers example."""
+    import re
+    with open(readme_path, encoding="utf-8") as f:
+        text = f.read()
+    # The first full-precision matrix (the sentence-transformers example's
+    # printed list); the tensor print above it has four decimals only.
+    m = next((m for m in re.finditer(
+        r"\[\[\s*(-?[0-9.]{8,})\s*,\s*(-?[0-9.]{8,})\s*\]\s*,\s*\[\s*(-?[0-9.]{8,})\s*,"
+        r"\s*(-?[0-9.]{8,})\s*\]\]", text)), None)
+    if not m:
+        raise SystemExit("no 2 x 2 score matrix in the README")
+    v = [float(x) for x in m.groups()]
+    return [v[:2], v[2:]]
 
 
 def unit(vec):
@@ -61,11 +75,13 @@ def main():
     parser.add_argument("--server", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--fixtures", required=True)
+    parser.add_argument("--card-readme", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--threads", type=int, default=16)
     parser.add_argument("--load-timeout", type=int, default=600)
     args = parser.parse_args()
 
+    CARD_SCORES = card_scores(args.card_readme)
     with open(os.path.join(args.fixtures, "reference_texts.json"), "rb") as f:
         texts_bytes = f.read()
     fixture = json.loads(texts_bytes)
@@ -74,7 +90,7 @@ def main():
     if meta["texts"]["sha256"] != ref.sha256_bytes(texts_bytes):
         raise SystemExit("reference metadata belongs to another text fixture")
     matrix = np.fromfile(os.path.join(args.fixtures, meta["vectors"]["file"]),
-                         dtype="<f4").reshape(-1, ref.DIM).astype(np.float64)
+                         dtype="<f4").reshape(-1, meta["vectors"]["shape"][1]).astype(np.float64)
     prompts = fixture["prompts"]
     texts = fixture["texts"]
     by_id = {t["id"]: t for t in texts}
@@ -193,7 +209,7 @@ def main():
         "texts_sha256": meta["texts"]["sha256"],
         "vectors_sha256": meta["vectors"]["sha256"],
         "server": {
-            "argv": [os.path.basename(server_args[0])] + server_args[1:],
+            "argv": ref.public_argv(server_args),
             "binary_sha256": ref.sha256_file(args.server),
             "build_info": props.get("build_info"),
             "log_sha256": ref.sha256_file(log_path),
@@ -208,8 +224,8 @@ def main():
             "differing": route,
         },
         "model_card": {
-            "source": "Qwen/Qwen3-Embedding-4B README @ 5cf2132a (sentence-transformers "
-                      "and transformers examples)",
+            "source": "Qwen3-Embedding-4B README (sentence-transformers "
+                      "example), file " + os.path.basename(args.card_readme),
             "published": CARD_SCORES,
             "reference_q8_0_cpu": scores,
             "max_abs_diff": diff,
