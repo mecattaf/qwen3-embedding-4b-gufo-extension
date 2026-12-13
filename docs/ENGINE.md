@@ -42,8 +42,8 @@ Where it goes:
   `golden_hip_test --geometry 8b` (GPU).
 
 `git grep -nwE '2560|9728|4096|12288' src/` finds only `src/config.hpp`'s
-instance and one comment (and `src/tokenizer/unicode_data.cpp`, whose
-matches are Unicode code points, not widths).
+instance (hidden, feed_forward) and one comment in
+`src/hip/encoder_runtime.hpp`.
 
 ## 2. Which kernels the forward pass reaches
 
