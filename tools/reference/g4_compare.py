@@ -10,7 +10,7 @@ alone), per-group figures, the five worst texts, whether the FP32 reference's
 ids equal llama.cpp's, and each source's nearest-passage agreement.
 
     python3 -I tools/reference/g4_compare.py --fixtures tests/fixtures \
-        --fp32 ref-fp32 --golden golden-0.2.0.jsonl --out g4.json
+        --fp32 ref-fp32 --golden golden-0.1.0.jsonl --out g4.json
 
 Rows missing from the FP32 file (hf_reference.py --budget-seconds) are skipped
 and counted; every figure is over the rows present in both sources. Without

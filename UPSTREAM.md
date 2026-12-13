@@ -97,3 +97,20 @@ qwen3_embedding_8b sources at 400a6d1"), without:
      the real 8B GGUF's header. `ops_hip_test` keeps every 8B check and adds
      the 4B widths and partial row tiles. `golden_hip_test` takes
      `--geometry 4b|8b`, `--fixtures DIR` and `--model PATH`.
+6. Integration (this branch's `main`):
+   - `tools/reference/llamacpp_reference.py`, `llamacpp_probes.py`,
+     `tests/fixtures/reference_llamacpp_b9925.{json,f32}` and
+     `docs/artifacts/llamacpp-probes.json` (the 4B's llama.cpp b9925 CPU
+     reference) and `tools/reference/hf_reference.py`, `g4_compare.py` (the
+     FP32 reference tools, not run) were added; `llamacpp_probes.py` reads the
+     card's published scores from the card's README.
+   - `tests/golden_hip_test.cpp` and `tools/reference/serve_parity.py` report
+     the pre-decided relaxation G3r where the 8B extension reported the
+     minimum its predecessor had observed (0.999508, an 8B figure that says
+     nothing about the 4B). The gate stays min 0.999 and mean 0.9995.
+   - `tools/reference/serve_bench.py`: port 18094 in its example.
+   - Docs: README, `docs/{QUALITY,STATUS,HARDWARE,RECIPES}.md`,
+     `registry/qwen3_embedding_4b.json` (a draft).
+   - Late 8B changes: the 8B extension's published `main` was compared with
+     the imported tree; no file under `src/`, `tests/` (outside fixtures) or
+     `extension.*` differs, so nothing under `src/` was ported.

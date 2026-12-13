@@ -5,16 +5,21 @@ A community [Gufo](https://github.com/gufo-org/gufo) extension that serves
 from its official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151, Linux only.
 
-Status: 0.1.0 is in development. The tree is imported from the
-`qwen3_embedding_8b` 0.2.0 extension (see `UPSTREAM.md`) with the shape set to
-Qwen3-Embedding-4B (hidden 2560, FFN 9728). It compiles against Gufo v0.41.0
-(host and HIP targets) and its CPU tests pass; **nothing has run on a GPU yet**
-and no vector has been compared with a reference for the 4B.
+Status: 0.1.0 is in development. It is a sibling of the
+`qwen3_embedding_8b` extension: the same engine with the model shape passed at
+run time and set to Qwen3-Embedding-4B (hidden 2560, FFN 9728), under its own
+name, provider id and model key (see `UPSTREAM.md`). It compiles against Gufo
+v0.41.0 (host and HIP targets) and its CPU tests pass, and the tokenizer gives
+llama.cpp's ids on all 128 reference texts. **Nothing has run on a GPU yet**
+and no GPU vector has been compared with a reference ([STATUS](docs/STATUS.md)).
 
 - Extension `qwen3_embedding_4b`, provider `qwen3-embedding-4b`, model IDs
   `qwen3-embedding-4b` and `Qwen3-Embedding-4B`, model key `gguf:qwen3_embedding_4b`.
-  (The registry extension `qwen3_embedding` by twstagg serves
-  Qwen3-Embedding-0.6B from safetensors; the two install side by side.)
+  One HIP provider; there is no CPU provider and no CPU-served model ID.
+  The 8B extension owns the key `gguf:qwen3` and the registry extension
+  `qwen3_embedding` by twstagg (Qwen3-Embedding-0.6B, safetensors) owns
+  `safetensors:qwen3_embedding`; the three keys differ, so they install side
+  by side, and each probe accepts only its own shape.
 - `--model` takes the `.gguf` file or a directory holding exactly one. The
   probe accepts only the Qwen3-Embedding-4B geometry (36 layers, hidden 2560,
   32/8 heads of 128, FFN 9728, last-token pooling, EOS appended, no LM head)
@@ -30,29 +35,41 @@ and no vector has been compared with a reference for the 4B.
   control token.
 
 ```sh
-gufo extension install /path/to/qwen3-embedding-4b-gufo-extension --yes
-gufo diagnose --section extensions   # provider qwen3-embedding-4b: available
-gufo model install qwen3-embedding-4b
+gufo extension install /path/to/qwen3-embedding-4b-gufo-extension --yes   # run: local path, builds the module only
+gufo diagnose --section extensions     # provider qwen3-embedding-4b: available  (NOT RUN)
+gufo model install qwen3-embedding-4b  # NOT RUN
 gufo serve embedding --model qwen3-embedding-4b \
-  --served-model-name qwen3-embedding-4b
+  --served-model-name qwen3-embedding-4b   # NOT RUN
 ```
 
-These commands have not been run yet. `gufo model install` fetches the
-GGUF only, so `prompt_name` needs the model directory the
-[guide](docs/qwen3-embedding-4b.md#queries-and-documents) describes. The
-guide covers requests, prompts, truncation and the one option.
+The local-path install was run into an empty store with Gufo v0.41.0's SDK: it
+builds the module, and no module was loaded and no GPU used. The other three
+commands have not been run. `gufo model install` fetches the GGUF only, so `prompt_name` needs the
+model directory the [guide](docs/qwen3-embedding-4b.md#queries-and-documents)
+describes. The guide covers requests, prompts, truncation, `dimensions` and the
+one option.
 
 ## Evidence
 
-Every claim carries one label: **read** (checked in code or metadata),
-**compiled**, **cpu-tested** (run on the CPU, result observed), **measured**,
-or **not yet measured**.
+Every claim carries one label: **written**, **compiled**, **cpu-tested**
+(run on the CPU, result observed), **measured** (run on the device) or
+**assumed**. Details: [QUALITY](docs/QUALITY.md), [STATUS](docs/STATUS.md).
 
 | Claim | Value | Label |
 | --- | --- | --- |
-| GGUF pinned | `Qwen/Qwen3-Embedding-4B-GGUF` @ `f4602530`, `Qwen3-Embedding-4B-Q8_0.gguf`, 4,279,660,224 B, SHA-256 `b60ae5ce...416949d` | read (Hub metadata), recorded in `models.lock.json` and `docs/artifacts/model-pins.json` |
-| Tokenizer ids equal to the Hugging Face tokenizer | `tests/fixtures/tokenizer_golden.json`, generated for the 8B; the 4B `tokenizer.json` has the same SHA-256 | read (checksum compared) |
-| Everything else (GPU kernels, parity against llama.cpp and FP32, end-to-end serve, memory, speed) | - | not yet measured |
+| GGUF pinned | `Qwen/Qwen3-Embedding-4B-GGUF` @ `f4602530`, `Qwen3-Embedding-4B-Q8_0.gguf`, 4,279,660,224 B, SHA-256 `b60ae5ce...416949d` | measured (hashed), recorded in `models.lock.json` |
+| Build | all ten manifest targets build against Gufo v0.41.0, zero warnings from this extension | compiled |
+| CPU tests | 9 of 9 pass with the real GGUF; the four model tests skip without it | cpu-tested |
+| Tokenizer ids equal to the Hugging Face tokenizer (G1) | 0 mismatches on 262 gated cases; the checkpoint's `tokenizer.json` hashes equal to the 8B's | cpu-tested |
+| Reference ids (G1b) | 128 of 128 texts (45,807 ids) and 56 of 56 `prompt_name` queries give llama.cpp b9925's ids | cpu-tested |
+| llama.cpp b9925 CPU vectors of the same GGUF, 128 x 2560 | committed as `tests/fixtures/reference_llamacpp_b9925.{json,f32}` | measured (CPU) |
+| Kernels at widths 2560 and 9728 | audited by reading, no kernel changed; tests written | read, written, compiled |
+| Kernels (G2), llama.cpp parity (G3), FP32 parity (G4), serve (G5), memory, speed | - | not run |
+| 8B checkpoint through this engine | CPU parts only (config, tensors, binding, memory plan) | cpu-tested |
+
+Expected, not measured: about 6.6 GB of GPU-visible memory resident (4.27 GB of
+weights and 2.30 GB of scratch at 8,192 batch tokens, from the allocation
+expressions), and about 0.45 times the 8B's cost per token from the FLOP count.
 
 ## Building
 
@@ -80,18 +97,20 @@ Known to build:
 
 | Gufo | Commit | API | Date |
 | --- | --- | --- | --- |
-| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | host and HIP targets built, CPU tests passed (this release, 2026-12-13); GPU not run |
+| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | host and HIP targets built, CPU tests passed, module installed with the SDK (2026-12-13); GPU not run |
 
 ## Tests
 
 The tests are declared in `extension.json` and build with a Gufo checkout
 (the extension SDK builds no tests), configured with
 `-DGUFO_EXTENSION_DIRS=/absolute/path/to/qwen3-embedding-4b-gufo-extension`.
-CPU tests carry the label `cpu`; the two HIP tests carry `gpu` and `hip`.
+CPU tests carry the label `cpu`; the two HIP tests (`ops_hip`, `golden_hip`)
+carry `gpu` and `hip`.
 No CPU test has `gpu`, `hip` or `npu` in a label (the input test is labelled
 `prepare`, since any label with `input` in it contains `npu`), so
 `ctest -LE gpu`, anchored patterns and the unanchored `-LE 'gpu|hip|npu'` all
-select the same nine CPU tests:
+select the same nine CPU tests (six binaries; three also run as
+`_without_model` entries):
 
 ```sh
 QWEN3_EMBEDDING_4B_MODEL=/path/to/Qwen3-Embedding-4B-Q8_0.gguf \
@@ -115,18 +134,23 @@ phase checks against it: `reference_texts.py` (the 128 frozen texts),
 `llamacpp_reference.py` (the llama.cpp CPU capture), `llamacpp_probes.py`
 (two reported checks on that reference: the `prompt_name` route and the model
 card's texts), `serve_parity.py` (the same comparison over HTTP) and
-`hf_reference.py` (the FP32 reference, not run yet).
+`hf_reference.py` and `g4_compare.py` (the FP32 reference and its comparison,
+not run yet). `docs/` holds [the guide](docs/qwen3-embedding-4b.md),
+[quality](docs/QUALITY.md), [status](docs/STATUS.md), [the kernel
+audit](docs/ENGINE.md), [the GPU steps](docs/HARDWARE.md) and [build
+recipes](docs/RECIPES.md).
 
 ## Credits
 
 - The Qwen team for Qwen3-Embedding-4B and its official GGUF (Apache-2.0).
-- Tristin Stagg (twstagg), whose registry extension `qwen3_embedding`
+- twstagg, whose registry extension `qwen3_embedding`
   (Qwen3-Embedding-0.6B) showed how to serve `prompt_name` from
   `config_sentence_transformers.json` and how to map media parts to their
   statuses. Its rule of encoding each text part on its own, which worked
   around a merge in Gufo's in-tree Qwen tokenizer, was followed here at
   first and then dropped (decision D1): this extension's tokenizer gives the
   reference ids for the joined string, so it joins the parts.
+- The author's own `qwen3_embedding_8b` extension, whose engine this is.
 - The Gufo contributors: the EmbeddingGemma 2 extension's batch scheduler and
   provider shape, the v0.41.0 HIP helpers, and `lfm3-gufo-extension`'s Q8_0
   HIP kernels.

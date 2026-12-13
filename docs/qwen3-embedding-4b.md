@@ -6,7 +6,8 @@ serves the official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151, Linux only.
 
 Status: compiled and CPU-tested against Gufo v0.41.0; the GPU path has not
-been run yet.
+been run yet ([STATUS](STATUS.md), [QUALITY](QUALITY.md)). Every command in
+this guide that needs the GPU is unrun.
 
 ## Files
 
@@ -103,5 +104,9 @@ Changing the prompt changes every vector: rebuild the index.
 
 ## Memory and speed
 
-The weights take 4.28 GB of GPU-visible memory, plus scratch for the batch
-(reported at load). Not yet measured.
+The weights take 4.27 GB of GPU-visible memory and the scratch for one
+8,192-token batch 2.30 GB, from the allocation expressions
+([ENGINE](ENGINE.md) section 5; cpu-tested arithmetic, not a measurement).
+The load report prints the real figures. Speed is not yet measured; the
+FLOP count suggests about 0.45 times the Qwen3-Embedding-8B's cost per token
+(assumed).
