@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "name": "qwen3_embedding_4b",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.76",
+  "entry": "qwen3_embedding_4b_register",
+  "registration_target": "gufo_qwen3_embedding_4b",
+  "depends": [],
+  "platforms": ["linux"],
+  "providers": [
+    {
+      "id": "qwen3-embedding-4b",
+      "capability": "embeddings",
+      "keys": ["gguf:qwen3_embedding_4b"],
+      "model_ids": ["qwen3-embedding-4b", "Qwen3-Embedding-4B"],
+      "target": "gufo_qwen3_embedding_4b_hip",
+      "entry": "qwen3_embedding_4b_provider_register"
+    }
+  ],
+  "options": [
+    {
+      "name": "--qwen3-embedding-4b-activations",
+      "type": "string",
+      "commands": ["serve embedding"],
+      "providers": ["qwen3-embedding-4b"],
+      "help": "Matmul input rounding: exact (default) or llamacpp-q8, which rounds activations to Q8_0 as llama.cpp does (a diagnostic)"
+    }
+  ],
+  "targets": {
+    "gufo_qwen3_embedding_4b": { "requires": [] },
+    "gufo_qwen3_embedding_4b_hip": { "requires": ["hip"] },
+    "qwen3_embedding_4b_config_test": { "requires": ["testing"], "role": "test" },
+    "qwen3_embedding_4b_tokenizer_test": { "requires": ["testing"], "role": "test" },
+    "qwen3_embedding_4b_inputs_test": { "requires": ["testing"], "role": "test" },
+    "qwen3_embedding_4b_batch_scheduler_test": { "requires": ["testing"], "role": "test" },
+    "qwen3_embedding_4b_probe_test": { "requires": ["testing"], "role": "test" },
+    "qwen3_embedding_4b_reference_test": { "requires": ["testing"], "role": "test" },
+    "qwen3_embedding_4b_ops_hip_test": { "requires": ["hip", "testing"], "role": "test" },
+    "qwen3_embedding_4b_golden_hip_test": { "requires": ["hip", "testing"], "role": "test" }
+  },
+  "models": [
+    {
+      "id": "qwen3-embedding-4b",
+      "provider": "qwen3-embedding-4b",
+      "license": "apache-2.0",
+      "description": "Qwen3-Embedding-4B, official Q8_0 GGUF",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "source": {
+            "hf": "Qwen/Qwen3-Embedding-4B-GGUF",
+            "revision": "f4602530db1d980e16da9d7d3a70294cf5c190be"
+          },
+          "include": ["Qwen3-Embedding-4B-Q8_0.gguf"]
+        }
+      ]
+    }
+  ],
+  "licenses": ["LICENSE", "THIRD_PARTY_NOTICES.md"],
+  "production_paths": {
+    "include": ["**/*.cpp", "**/*.hpp", "**/*.hip", "extension.*", "models.lock.json"],
+    "exclude": ["tests/", "functional/", "tools/", "docs/"]
+  },
+  "docs": {
+    "title": "Qwen3-Embedding-4B",
+    "inputs": "Q8_0 GGUF; text to embeddings",
+    "guide": "docs/qwen3-embedding-4b.md"
+  },
+  "tests": [
+    { "target": "qwen3_embedding_4b_config_test", "ctest": "qwen3_embedding_4b.config", "check_pr": true },
+    { "target": "qwen3_embedding_4b_tokenizer_test", "ctest": "qwen3_embedding_4b.tokenizer", "check_pr": true },
+    { "target": "qwen3_embedding_4b_inputs_test", "ctest": "qwen3_embedding_4b.inputs", "check_pr": true },
+    { "target": "qwen3_embedding_4b_batch_scheduler_test", "ctest": "qwen3_embedding_4b.batch_scheduler", "check_pr": true },
+    { "target": "qwen3_embedding_4b_probe_test", "ctest": "qwen3_embedding_4b.probe", "check_pr": true },
+    { "target": "qwen3_embedding_4b_reference_test", "ctest": "qwen3_embedding_4b.reference", "check_pr": true }
+  ],
+  "test_labels": ["qwen3_embedding_4b"],
+  "fixtures": "tests/fixtures/"
+}

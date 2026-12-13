@@ -1,0 +1,66 @@
+{
+ "checks": {
+  "over_limit_without_truncate": {
+   "status": 400,
+   "code": "context_length_exceeded",
+   "pass": true
+  },
+  "over_limit_with_truncate": {
+   "status": 200,
+   "prompt_tokens": 8192,
+   "pass": true
+  },
+  "image_part": {
+   "status": 400,
+   "code": "invalid_image_input",
+   "pass": true
+  }
+ },
+ "pass": true,
+ "perf": {
+  "short_1": {
+   "repeats": 10,
+   "seconds": [
+    0.0696,
+    0.07,
+    0.07,
+    0.07,
+    0.0697,
+    0.0693,
+    0.0704,
+    0.0708,
+    0.0705,
+    0.07
+   ],
+   "median_s": 0.07,
+   "min_s": 0.0693,
+   "prompt_tokens": 27
+  },
+  "limit_8192": {
+   "repeats": 3,
+   "seconds": [
+    7.0555,
+    7.1876,
+    6.9266
+   ],
+   "median_s": 7.0555,
+   "min_s": 6.9266,
+   "prompt_tokens": 8192,
+   "tokens_per_s": 1161.1
+  },
+  "short_64_batch": {
+   "repeats": 3,
+   "seconds": [
+    1.6893,
+    1.7162,
+    1.696
+   ],
+   "median_s": 1.696,
+   "min_s": 1.6893,
+   "prompt_tokens": 2407,
+   "texts_per_s": 37.74,
+   "tokens_per_s": 1419.2
+  }
+ },
+ "measured_by": "client wall time on the serving host"
+}

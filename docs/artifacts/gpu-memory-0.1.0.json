@@ -1,0 +1,139 @@
+{
+ "what": "qwen3_embedding_4b 0.1.0 on gfx1151 (Gufo v0.41.0, Linux 7.4.0-rc6): GPU memory and process memory around gufo serve embedding, and peak GTT per kit step (1 Hz sampler)",
+ "date": "2026-12-13",
+ "commit": "6114ad86b261088f28f1f92dbf6770bab0c8acee",
+ "kit_output": "$WORK/gpu-kit/out/e4b-gpu-chain-20261213T014427Z",
+ "note": "GTT is the unified-memory counter the GPU uses on this host (mem_info_gtt_used); VRAM is the small carve-out. A CPU-only job ran on the kit's other lane during this job (overlap marker), so speed figures are not clean; memory figures are unaffected.",
+ "serve": {
+  "gtt_idle_bytes": 17235968,
+  "gtt_after_load_bytes": 7135744000,
+  "gtt_after_parity_bytes": 7135744000,
+  "gtt_after_bench_bytes": 7135744000,
+  "gtt_after_exit_bytes": 17235968,
+  "server_vmhwm_kib": 4430064,
+  "server_vmrss_ready_kib": 254280,
+  "server_vmrss_end_kib": 273464,
+  "ready_seconds": 1.0,
+  "load_line": "qwen3-embedding-4b: loaded 4.27 GB of Q8_0 weights in 0.43 s (open 0.00 s), 2.30 GB scratch for 8192 tokens, warm-up 0.09 s, activations exact",
+  "samples": [
+   {
+    "utc": "2026-12-13T02:02:16.134Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 83,
+    "memavail_kib": 120219592
+   },
+   {
+    "utc": "2026-12-13T02:02:17.183Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 29,
+    "memavail_kib": 119443324
+   },
+   {
+    "utc": "2026-12-13T02:02:18.216Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 11,
+    "memavail_kib": 119255408
+   },
+   {
+    "utc": "2026-12-13T02:02:19.239Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 4,
+    "memavail_kib": 119460032
+   },
+   {
+    "utc": "2026-12-13T02:02:20.301Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 1,
+    "memavail_kib": 119541436
+   },
+   {
+    "utc": "2026-12-13T02:02:21.315Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 0,
+    "memavail_kib": 119935716
+   },
+   {
+    "utc": "2026-12-13T02:02:22.326Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 0,
+    "memavail_kib": 120216496
+   },
+   {
+    "utc": "2026-12-13T02:02:23.340Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 0,
+    "memavail_kib": 120461192
+   },
+   {
+    "utc": "2026-12-13T02:02:24.351Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 0,
+    "memavail_kib": 120687436
+   },
+   {
+    "utc": "2026-12-13T02:02:25.362Z",
+    "phase": "idle",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 0,
+    "memavail_kib": 120863192
+   },
+   {
+    "utc": "2026-12-13T02:02:27.518Z",
+    "phase": "after-load",
+    "gtt_used": 7135744000,
+    "vram_used": 158732288,
+    "busy_pct": 14,
+    "memavail_kib": 113694772
+   },
+   {
+    "utc": "2026-12-13T02:03:11.669Z",
+    "phase": "after-parity",
+    "gtt_used": 7135744000,
+    "vram_used": 158732288,
+    "busy_pct": 95,
+    "memavail_kib": 114075504
+   },
+   {
+    "utc": "2026-12-13T02:03:52.743Z",
+    "phase": "after-bench",
+    "gtt_used": 7135744000,
+    "vram_used": 158732288,
+    "busy_pct": 93,
+    "memavail_kib": 114371812
+   },
+   {
+    "utc": "2026-12-13T02:03:56.050Z",
+    "phase": "after-exit",
+    "gtt_used": 17235968,
+    "vram_used": 154963968,
+    "busy_pct": 4,
+    "memavail_kib": 120987780
+   }
+  ]
+ },
+ "peak_gtt_bytes_per_step": {
+  "e4b-gpu-ops": 372998144,
+  "e4b-gpu-golden": 7046152192,
+  "e4b-gpu-serve": 7135744000,
+  "e4b-gpu-8b-regress (8B GGUF)": 11345313792
+ }
+}
