@@ -154,6 +154,19 @@ void Directories(const std::filesystem::path& dir,
   Check(error.find("must be a string") != std::string::npos,
         "non-string prompt error: " + error);
 
+  const auto config = model / "config_sentence_transformers.json";
+  std::string padded = R"({"prompts":{"query":"ok"}})";
+  padded.resize(1 << 20, ' ');
+  WriteText(config, padded);
+  ExpectPrompts(model, Prompts{{"query", "ok"}});
+  WriteText(config, padded + " ");
+  error.clear();
+  Check(!qwen3_embedding_4b::ResolveQwen3Embedding(model.string(), &prompts,
+                                                  &error),
+        "an oversized prompt config was accepted");
+  Check(error.find("larger than 1 MiB") != std::string::npos,
+        "oversized prompt config error: " + error);
+
   const auto linked = dir / "linked_dir";
   std::filesystem::create_directory(linked);
   std::filesystem::create_symlink(good, linked / "model.gguf");

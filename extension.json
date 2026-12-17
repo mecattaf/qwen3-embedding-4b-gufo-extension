@@ -1,8 +1,11 @@
 {
   "schema": 1,
   "name": "qwen3_embedding_4b",
-  "version": "0.1.0",
-  "api_version": ">= 0.3.76",
+  "version": "0.1.1",
+  "api_version": ">= 0.3.111, < 0.3.112",
+  "packages": [
+    { "nix": "rocmPackages.clr" }
+  ],
   "entry": "qwen3_embedding_4b_register",
   "registration_target": "gufo_qwen3_embedding_4b",
   "depends": [],

@@ -4,7 +4,6 @@
 #include <fstream>
 #include <gufo/ext/gguf_reader.hpp>
 #include <gufo/ext/json.hpp>
-#include <iterator>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -41,9 +40,13 @@ bool ReadPromptConfig(const fs::path& path,
   if (!input) {
     return Fail(error, "cannot read " + path.string());
   }
-  std::string text;
-  text.assign(std::istreambuf_iterator<char>(input),
-              std::istreambuf_iterator<char>());
+  // Read at most one byte past the limit, even if the file grows.
+  std::string text(kMaxPromptConfigBytes + 1, '\0');
+  input.read(text.data(), static_cast<std::streamsize>(text.size()));
+  if (input.bad() || (input.fail() && !input.eof())) {
+    return Fail(error, "cannot read " + path.string());
+  }
+  text.resize(static_cast<std::size_t>(input.gcount()));
   if (text.size() > kMaxPromptConfigBytes) {
     return Fail(error, path.string() + " is larger than 1 MiB");
   }
