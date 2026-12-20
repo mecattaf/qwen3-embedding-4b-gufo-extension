@@ -5,7 +5,7 @@ A community [Gufo](https://github.com/gufo-org/gufo) extension that serves
 from its official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151, Linux only.
 
-Status: 0.1.1. It is a sibling of the
+Status: 0.1.2. It is a sibling of the
 `qwen3_embedding_8b` extension: the same engine with the model shape passed at
 run time and set to Qwen3-Embedding-4B (hidden 2560, FFN 9728), under its own
 name, provider id and model key (see `UPSTREAM.md`). It compiles against Gufo
@@ -38,7 +38,7 @@ GPU-visible memory ([QUALITY](docs/QUALITY.md#gpu-run-2026-12-13)).
   control token.
 
 ```sh
-gufo extension install qwen3_embedding_4b --yes   # once listed; or <this repository's URL>@<commit of tag v0.1.1>
+gufo extension install qwen3_embedding_4b --yes   # once listed; or <this repository's URL>@<commit of tag v0.1.2>
 gufo diagnose --section extensions     # provider qwen3-embedding-4b: available
 gufo model install qwen3-embedding-4b  # NOT RUN
 gufo serve embedding --model qwen3-embedding-4b \
@@ -86,8 +86,9 @@ hipBLAS or hipBLASLt. C++20. No network access or downloads at build time.
 
 ## Gufo compatibility
 
-Version 0.1.1 targets Gufo API 0.3.111 (`1669d55c`). For Gufo v0.41.0
-use [v0.1.0](https://github.com/mecattaf/qwen3-embedding-4b-gufo-extension/tree/v0.1.0).
+Version 0.1.2 declares Gufo API 0.3.111 or later (`1669d55c` is the
+revision it was last built against). Later 0.3 Gufo revisions accept it. For
+Gufo v0.41.0 use [v0.1.0](https://github.com/mecattaf/qwen3-embedding-4b-gufo-extension/tree/v0.1.0).
 The SDK provides `hip::host` through ROCm CLR. Rebuild the module for each Gufo.
 
 Production code includes only promised headers: `<gufo/ext/embeddings.hpp>`,
