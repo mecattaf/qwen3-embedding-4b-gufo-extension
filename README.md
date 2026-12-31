@@ -86,8 +86,8 @@ hipBLAS or hipBLASLt. C++20. No network access or downloads at build time.
 
 ## Gufo compatibility
 
-Version 0.1.3 declares Gufo API 0.3.111 or later (`1669d55c` is the
-revision it was last built against). Later 0.3 Gufo revisions accept it. For
+Version 0.1.3 declares Gufo API 0.3.111 or later (Gufo v0.46.0, `bfb658d4`, is the
+revision it was last built against and benchmarked on). Later 0.3 Gufo revisions accept it. For
 Gufo v0.41.0 use [v0.1.0](https://github.com/mecattaf/qwen3-embedding-4b-gufo-extension/tree/v0.1.0).
 The SDK provides `hip::host` through ROCm CLR. Rebuild the module for each Gufo.
 

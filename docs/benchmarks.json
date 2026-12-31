@@ -1,0 +1,409 @@
+{
+  "schema": "gufo-benchmarks/2",
+  "model": {
+    "id": "qwen3-embedding-4b",
+    "name": "Qwen3-Embedding-4B",
+    "short": "Qwen3-Embedding-4B",
+    "category": "embedding",
+    "class": "companion",
+    "summary": "Qwen3-Embedding-4B text embeddings through `gufo serve embedding` and the qwen3_embedding_4b extension: the official Q8_0 GGUF with last-token pooling and L2 normalisation, measured on Gufo v0.46.0.",
+    "format": "Official Q8_0 GGUF",
+    "variants": {
+      "default": {
+        "label": "Q8_0"
+      }
+    }
+  },
+  "hosts": {
+    "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73": {
+      "cppStandard": "C++20",
+      "cpuArchitecture": "x86_64",
+      "cpuLogicalCores": 32,
+      "cpuModel": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "cpuPhysicalCores": 16,
+      "cxxCompiler": "GCC 16.2.0",
+      "gpuArchitecture": "gfx1151",
+      "gpuComputeUnits": 40,
+      "gpuDriver": "amdgpu",
+      "gpuName": "AMD Radeon 8060S Graphics",
+      "gpuPciId": "1002:1586",
+      "kernelRelease": "7.4.0",
+      "memoryTotalBytes": 134303985664,
+      "memoryType": "LPDDR5X (Unified)",
+      "rocmVersion": "10.1.0",
+      "schemaVersion": "1.0.0",
+      "platform": "Strix Halo"
+    }
+  },
+  "engines": {
+    "gufo": {
+      "name": "Gufo",
+      "role": "subject"
+    }
+  },
+  "runs": {
+    "gufo-2026-12-31-bfb658d4-requests": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "43587",
+        "embedding",
+        "--model",
+        "Qwen3-Embedding-4B-Q8_0.gguf",
+        "--served-model-name",
+        "bench"
+      ],
+      "notes": [
+        "inputs are tools/models/embedding_gemma2/http_bench.py's runs of distinct `word<N>` words; tokens per request are the server's usage.prompt_tokens, the appended `<|endoftext|>` included; 1 warm-up then 20 timed rounds per cell",
+        "input throughput = C x tokens of one request / round wall time"
+      ],
+      "date": "2026-12-31",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "extension": {
+        "name": "qwen3_embedding_4b",
+        "version": "0.1.3",
+        "revision": "cd091c96c7505eaec560d1ffdf7402ff561a1646"
+      }
+    },
+    "gufo-2026-12-31-bfb658d4-loading": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "52073",
+        "embedding",
+        "--model",
+        "Qwen3-Embedding-4B-Q8_0.gguf",
+        "--served-model-name",
+        "bench"
+      ],
+      "notes": [
+        "file cache dropped before each launch; readiness = HTTP 200 on /ready"
+      ],
+      "date": "2026-12-31",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "extension": {
+        "name": "qwen3_embedding_4b",
+        "version": "0.1.3",
+        "revision": "cd091c96c7505eaec560d1ffdf7402ff561a1646"
+      }
+    },
+    "gufo-2026-12-31-bfb658d4-memory": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "40543",
+        "embedding",
+        "--model",
+        "Qwen3-Embedding-4B-Q8_0.gguf",
+        "--served-model-name",
+        "bench"
+      ],
+      "notes": [
+        "peak device-global hipMemGetInfo used (total - free), sampled every 100 ms, minus the 0.01 GiB in use before the server started"
+      ],
+      "date": "2026-12-31",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "extension": {
+        "name": "qwen3_embedding_4b",
+        "version": "0.1.3",
+        "revision": "cd091c96c7505eaec560d1ffdf7402ff561a1646"
+      }
+    }
+  },
+  "suites": [
+    {
+      "id": "requests",
+      "title": "Text requests",
+      "fixed": {},
+      "axes": [
+        "concurrency",
+        "inputs",
+        "input_words",
+        "input_tokens"
+      ],
+      "metrics": [
+        "request_median_s",
+        "request_p95_s",
+        "input_tok_s"
+      ],
+      "description": "Each input is a run of distinct `word<N>` words; token counts are the server's.",
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "inputs": 1,
+            "input_words": 16,
+            "input_tokens": 39
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 0.035835
+            },
+            "request_p95_s": {
+              "value": 0.036284
+            },
+            "input_tok_s": {
+              "value": 1076.589183,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "inputs": 1,
+            "input_words": 128,
+            "input_tokens": 403
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 0.192097
+            },
+            "request_p95_s": {
+              "value": 0.199181
+            },
+            "input_tok_s": {
+              "value": 2091.263101,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "inputs": 1,
+            "input_words": 512,
+            "input_tokens": 1939
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 0.992107
+            },
+            "request_p95_s": {
+              "value": 0.99515
+            },
+            "input_tok_s": {
+              "value": 1952.335638,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "inputs": 8,
+            "input_words": 128,
+            "input_tokens": 3487
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 1.834018
+            },
+            "request_p95_s": {
+              "value": 1.841277
+            },
+            "input_tok_s": {
+              "value": 1900.104751,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "inputs": 32,
+            "input_words": 128,
+            "input_tokens": 15638
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 8.275055
+            },
+            "request_p95_s": {
+              "value": 8.287398
+            },
+            "input_tok_s": {
+              "value": 1889.398342,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4,
+            "inputs": 1,
+            "input_words": 128,
+            "input_tokens": 403
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 0.788392
+            },
+            "request_p95_s": {
+              "value": 0.792175
+            },
+            "input_tok_s": {
+              "value": 2036.639564,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4,
+            "inputs": 8,
+            "input_words": 128,
+            "input_tokens": 3487
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 5.559329
+            },
+            "request_p95_s": {
+              "value": 7.40091
+            },
+            "input_tok_s": {
+              "value": 1885.59582,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 16,
+            "inputs": 1,
+            "input_words": 128,
+            "input_tokens": 403
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 3.460363
+            },
+            "request_p95_s": {
+              "value": 3.475125
+            },
+            "input_tok_s": {
+              "value": 1860.112533,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 16,
+            "inputs": 8,
+            "input_words": 128,
+            "input_tokens": 3487
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 16.709163
+            },
+            "request_p95_s": {
+              "value": 29.684327
+            },
+            "input_tok_s": {
+              "value": 1878.417944,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        }
+      ]
+    },
+    {
+      "id": "loading",
+      "title": "Loading time",
+      "fixed": {},
+      "axes": [
+        "model_variant"
+      ],
+      "metrics": [
+        "load_ready_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "model_variant": "default"
+          },
+          "status": "measured",
+          "metrics": {
+            "load_ready_s": {
+              "value": 2.48497,
+              "digits": 2
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-loading"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory occupation",
+      "fixed": {},
+      "axes": [
+        "workload"
+      ],
+      "metrics": [
+        "peak_device_memory_bytes"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "text"
+          },
+          "status": "measured",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 7118667776
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-memory"
+        }
+      ]
+    }
+  ]
+}
