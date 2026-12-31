@@ -5,9 +5,9 @@ clustering and classification in 100+ languages and code. This extension
 serves the official Q8_0 GGUF through `gufo serve embedding` and
 `POST /v1/embeddings` on AMD gfx1151, Linux only.
 
-Status: compiled and CPU-tested against Gufo v0.41.0; the GPU path has not
-been run yet ([STATUS](STATUS.md), [QUALITY](QUALITY.md)). Every command in
-this guide that needs the GPU is unrun.
+Status: runs on gfx1151. Quality was measured on Gufo v0.41.0
+([QUALITY](QUALITY.md)) and speed on v0.46.0 ([BENCHMARKS](BENCHMARKS.md)).
+[STATUS](STATUS.md) lists what was not run.
 
 ## Files
 
