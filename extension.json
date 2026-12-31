@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "qwen3_embedding_4b",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "api_version": ">= 0.3.111",
   "packages": [
     { "nix": "rocmPackages.clr" }
